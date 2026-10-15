@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
 import { LiveDataProvider } from '@/lib/LiveDataContext';
@@ -18,7 +18,10 @@ import WellControl from '@/pages/WellControl';
 import HistoricalAnalytics from '@/pages/HistoricalAnalytics';
 import AIAssistant from '@/pages/AIAssistant';
 import PlatformGuide from '@/pages/PlatformGuide';
-import { Navigate } from 'react-router-dom';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
 
 function App() {
   return (
@@ -27,6 +30,10 @@ function App() {
         <LiveDataProvider>
           <Router>
             <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route element={<AppLayout />}>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/wells" element={<Wells />} />
@@ -41,10 +48,6 @@ function App() {
                 <Route path="/guide" element={<PlatformGuide />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>
-              <Route path="/login" element={<Navigate to="/" replace />} />
-              <Route path="/register" element={<Navigate to="/" replace />} />
-              <Route path="/forgot-password" element={<Navigate to="/" replace />} />
-              <Route path="/reset-password" element={<Navigate to="/" replace />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Router>
