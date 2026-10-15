@@ -1,6 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from "react";
-
-const db = globalThis.__B44_DB__;
+import { supabase } from "@/integrations/supabase/client";
 
 const AuthContext = createContext();
 
@@ -14,76 +13,32 @@ export const AuthProvider = ({ children }) => {
   const [appPublicSettings, setAppPublicSettings] = useState(null);
 
   const checkUserAuth = useCallback(async () => {
-    try {
-      setIsLoadingAuth(true);
-      const me = await db.auth.me();
-      setUser(me);
-      setIsAuthenticated(true);
-      setAuthError(null);
-    } catch (err) {
-      setUser(null);
-      setIsAuthenticated(false);
-      // Only treat as error when on a protected route
-    } finally {
-      setIsLoadingAuth(false);
-      setAuthChecked(true);
-    }
+    setIsLoadingAuth(true);
+    const { data } = await supabase.auth.getUser();
+    if (data?.user) {
+      const { data: profile } = await supabase.from('profiles').select('role,full_name').eq('id', data.user.id).maybeSingle();
+      setUser({ id: data.user.id, email: data.user.email, full_name: profile?.full_name || data.user.email, role: profile?.role || 'user' });
+      setIsAuthenticated(true); setAuthError(null);
+    } else { setUser(null); setIsAuthenticated(false); }
+    setIsLoadingAuth(false); setAuthChecked(true);
   }, []);
 
   const loadPublicSettings = useCallback(async () => {
-    try {
-      const { supabase } = await import("@/integrations/supabase/client");
-      const { data } = await supabase.rpc("get_platform_public");
-      const cfg = (Array.isArray(data) ? data[0] : data) || { company_name: "DrillSense", welcome_message: "" };
-      setAppPublicSettings({ id: cfg.id, public_settings: cfg });
-    } catch (err) {
-      setAppPublicSettings({ id: null, public_settings: { company_name: "DrillSense" } });
-    } finally {
-      setIsLoadingPublicSettings(false);
-    }
+    const { data } = await supabase.rpc('get_platform_public');
+    const cfg = (Array.isArray(data) ? data[0] : data) || { company_name: 'FMM DrillSense', welcome_message: '' };
+    setAppPublicSettings({ id: cfg.id, public_settings: cfg });
+    setIsLoadingPublicSettings(false);
   }, []);
 
   useEffect(() => {
-    loadPublicSettings();
-    checkUserAuth();
+    loadPublicSettings(); checkUserAuth();
+    const { data: listener } = supabase.auth.onAuthStateChange(() => checkUserAuth());
+    return () => listener.subscription.unsubscribe();
   }, [loadPublicSettings, checkUserAuth]);
 
-  const logout = async (shouldRedirect = true) => {
-    await db.auth.logout(shouldRedirect ? "/login" : undefined);
-    setUser(null);
-    setIsAuthenticated(false);
-  };
+  const logout = async (shouldRedirect = true) => { await supabase.auth.signOut(); setUser(null); setIsAuthenticated(false); if (shouldRedirect) window.location.href = '/login'; };
+  const navigateToLogin = () => { window.location.href = `/login?from=${encodeURIComponent(window.location.href)}`; };
 
-  const navigateToLogin = () => {
-    db.auth.redirectToLogin(window.location.href);
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated,
-        isLoadingAuth,
-        isLoadingPublicSettings,
-        authError,
-        appPublicSettings,
-        authChecked,
-        logout,
-        navigateToLogin,
-        checkUserAuth,
-        checkAppState: () => {
-          loadPublicSettings();
-          checkUserAuth();
-        },
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, isAuthenticated, isLoadingAuth, isLoadingPublicSettings, authError, appPublicSettings, authChecked, logout, navigateToLogin, checkUserAuth, checkAppState: () => { loadPublicSettings(); checkUserAuth(); } }}>{children}</AuthContext.Provider>;
 };
-
-export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
-  return ctx;
-};
+export const useAuth = () => { const ctx = useContext(AuthContext); if (!ctx) throw new Error('useAuth must be used within an AuthProvider'); return ctx; };
