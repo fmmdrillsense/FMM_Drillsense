@@ -14,31 +14,34 @@ export const AuthProvider = ({ children }) => {
 
   const checkUserAuth = useCallback(async () => {
     setIsLoadingAuth(true);
-    const { data } = await supabase.auth.getUser();
-    if (data?.user) {
-      const { data: profile } = await supabase.from('profiles').select('role,full_name').eq('id', data.user.id).maybeSingle();
-      setUser({ id: data.user.id, email: data.user.email, full_name: profile?.full_name || data.user.email, role: profile?.role || 'user' });
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data?.user) {
+      setUser(null); setIsAuthenticated(false); setAuthError(null);
+    } else {
+      const { data: profile } = await supabase.from("profiles").select("role,full_name").eq("id", data.user.id).maybeSingle();
+      setUser({ id: data.user.id, email: data.user.email, full_name: profile?.full_name || data.user.user_metadata?.full_name || data.user.email, role: profile?.role || "user" });
       setIsAuthenticated(true); setAuthError(null);
-    } else { setUser(null); setIsAuthenticated(false); }
+    }
     setIsLoadingAuth(false); setAuthChecked(true);
   }, []);
 
   const loadPublicSettings = useCallback(async () => {
-    const { data } = await supabase.rpc('get_platform_public');
-    const cfg = (Array.isArray(data) ? data[0] : data) || { company_name: 'FMM DrillSense', welcome_message: '' };
+    const { data } = await supabase.rpc("get_platform_public");
+    const cfg = (Array.isArray(data) ? data[0] : data) || { company_name: "FMM DrillSense", welcome_message: "" };
     setAppPublicSettings({ id: cfg.id, public_settings: cfg });
     setIsLoadingPublicSettings(false);
   }, []);
 
   useEffect(() => {
-    loadPublicSettings(); checkUserAuth();
+    loadPublicSettings().catch(() => setIsLoadingPublicSettings(false));
+    checkUserAuth();
     const { data: listener } = supabase.auth.onAuthStateChange(() => checkUserAuth());
     return () => listener.subscription.unsubscribe();
   }, [loadPublicSettings, checkUserAuth]);
 
-  const logout = async (shouldRedirect = true) => { await supabase.auth.signOut(); setUser(null); setIsAuthenticated(false); if (shouldRedirect) window.location.href = '/login'; };
+  const logout = async (shouldRedirect = true) => { await supabase.auth.signOut(); setUser(null); setIsAuthenticated(false); if (shouldRedirect) window.location.href = "/login"; };
   const navigateToLogin = () => { window.location.href = `/login?from=${encodeURIComponent(window.location.href)}`; };
 
   return <AuthContext.Provider value={{ user, isAuthenticated, isLoadingAuth, isLoadingPublicSettings, authError, appPublicSettings, authChecked, logout, navigateToLogin, checkUserAuth, checkAppState: () => { loadPublicSettings(); checkUserAuth(); } }}>{children}</AuthContext.Provider>;
 };
-export const useAuth = () => { const ctx = useContext(AuthContext); if (!ctx) throw new Error('useAuth must be used within an AuthProvider'); return ctx; };
+export const useAuth = () => { const ctx = useContext(AuthContext); if (!ctx) throw new Error("useAuth must be used within an AuthProvider"); return ctx; };
