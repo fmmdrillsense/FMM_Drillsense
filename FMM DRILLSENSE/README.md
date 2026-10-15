@@ -1,0 +1,30 @@
+# FMM DrillSense
+
+FMM DrillSense is a drilling-focused engineering decision-support application. Its first product milestone is a replayable, evidence-backed workflow for drilling anomaly triage, human-reviewed recommendations, and verified outcomes.
+
+## Local configuration
+
+Copy `.env.example` to `.env.local` and set:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+The frontend uses the Supabase project configured in `supabase/config.toml`. Never commit local environment files or service-role keys.
+
+## Commands
+
+```bash
+npm install
+npm run dev
+npm run build
+npm run lint
+npm test
+```
+
+## Backend
+
+Source-controlled SQL migrations live in `drizzle/migrations`. Supabase Edge Functions live in `supabase/functions`. Operational data must remain tenant-scoped and must not be exposed to anonymous users.
+
+## Engineering safety
+
+Risk scores and alerts are investigation aids, not certified well-control limits or autonomous control. Qualified personnel must verify evidence and approve consequential actions.
