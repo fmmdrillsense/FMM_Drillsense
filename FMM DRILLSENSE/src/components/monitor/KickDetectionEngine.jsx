@@ -1,9 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import db from "@/lib/db";
-
-// LiveDataContext exposes OpenLab values in metric units. Thresholds here remain
-// in field units because that is the operator-facing convention in the UI.
-const F = { lpmToGpm: v => v * 0.264172, m3ToBbl: v => v * 6.28981, barToPsi: v => v * 14.5038, sgToPpg: v => v * 8.3454 };
+import { engineeringUnits as F } from "@/utils/engineeringUnits";
 const THRESHOLDS = { flowDelta_warning: 8, flowDelta_critical: 15, pitGain_warning: 3, pitGain_critical: 6, gasSurge_warning: 150, gasSurge_critical: 300, sppDrop_warning: 150, sppDrop_critical: 300 };
 const zScore = (value, history) => { if (history.length < 10) return 0; const mean = history.reduce((a,b)=>a+b,0)/history.length; const std = Math.sqrt(history.reduce((a,b)=>a+(b-mean)**2,0)/history.length); return std === 0 ? 0 : Math.abs((value-mean)/std); };
 function ruleBasedDetect(latest, prev) {
