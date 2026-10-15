@@ -1,0 +1,74 @@
+{
+  "name": "DrillingData",
+  "type": "object",
+  "properties": {
+    "well_id": {
+      "type": "string",
+      "description": "Reference to Well entity"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "bit_depth_ft": {
+      "type": "number"
+    },
+    "hole_depth_ft": {
+      "type": "number"
+    },
+    "rop_ft_hr": {
+      "type": "number",
+      "description": "Rate of penetration ft/hr"
+    },
+    "wob_klbs": {
+      "type": "number",
+      "description": "Weight on bit in klbs"
+    },
+    "rpm": {
+      "type": "number",
+      "description": "Rotary speed RPM"
+    },
+    "torque_kft_lbs": {
+      "type": "number",
+      "description": "Torque in kft-lbs"
+    },
+    "spp_psi": {
+      "type": "number",
+      "description": "Standpipe pressure PSI"
+    },
+    "flow_rate_gpm": {
+      "type": "number",
+      "description": "Flow rate GPM"
+    },
+    "mud_weight_in_ppg": {
+      "type": "number"
+    },
+    "mud_weight_out_ppg": {
+      "type": "number"
+    },
+    "pit_volume_bbl": {
+      "type": "number",
+      "description": "Total pit volume barrels"
+    },
+    "gas_units": {
+      "type": "number",
+      "description": "Total gas units"
+    },
+    "ecd_ppg": {
+      "type": "number",
+      "description": "Equivalent circulating density"
+    },
+    "hook_load_klbs": {
+      "type": "number"
+    },
+    "block_position_ft": {
+      "type": "number"
+    },
+    "annular_pressure_psi": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "well_id"
+  ]
+}

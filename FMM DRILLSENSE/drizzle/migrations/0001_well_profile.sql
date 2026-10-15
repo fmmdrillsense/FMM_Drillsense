@@ -1,0 +1,6 @@
+ALTER TABLE public.wells
+  ADD COLUMN IF NOT EXISTS mud_weight_ppg NUMERIC,
+  ADD COLUMN IF NOT EXISTS risk_level TEXT DEFAULT 'low',
+  ADD COLUMN IF NOT EXISTS notes TEXT,
+  ADD COLUMN IF NOT EXISTS estimated_completion DATE,
+  ADD COLUMN IF NOT EXISTS profile JSONB NOT NULL DEFAULT '{}'::jsonb;

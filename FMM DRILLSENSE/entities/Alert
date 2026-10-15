@@ -1,0 +1,84 @@
+{
+  "name": "Alert",
+  "type": "object",
+  "properties": {
+    "well_id": {
+      "type": "string"
+    },
+    "well_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "kick_detection",
+        "gas_influx",
+        "pressure_anomaly",
+        "equipment_failure",
+        "stuck_pipe",
+        "lost_circulation",
+        "wellbore_instability",
+        "mud_loss",
+        "operational"
+      ],
+      "description": "Alert type"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "critical",
+        "emergency"
+      ],
+      "default": "warning"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "acknowledged",
+        "investigating",
+        "resolved",
+        "false_alarm"
+      ],
+      "default": "active"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "parameter": {
+      "type": "string",
+      "description": "Parameter that triggered alert"
+    },
+    "threshold_value": {
+      "type": "number"
+    },
+    "actual_value": {
+      "type": "number"
+    },
+    "recommended_action": {
+      "type": "string"
+    },
+    "ai_confidence": {
+      "type": "number",
+      "description": "AI confidence score 0-100"
+    },
+    "resolved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolved_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "well_id",
+    "type",
+    "severity",
+    "title"
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "name": "DrillingOptimization",
+  "type": "object",
+  "properties": {
+    "well_id": {
+      "type": "string"
+    },
+    "well_name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "rop_optimization",
+        "bit_selection",
+        "mud_weight_adjustment",
+        "tripping_speed",
+        "casing_point",
+        "trajectory_correction",
+        "hydraulics_optimization"
+      ],
+      "default": "rop_optimization"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "applied",
+        "rejected",
+        "expired"
+      ],
+      "default": "pending"
+    },
+    "recommendation": {
+      "type": "string"
+    },
+    "current_value": {
+      "type": "string"
+    },
+    "recommended_value": {
+      "type": "string"
+    },
+    "expected_improvement": {
+      "type": "string"
+    },
+    "ai_confidence": {
+      "type": "number"
+    },
+    "cost_impact": {
+      "type": "string",
+      "description": "Estimated cost impact"
+    },
+    "risk_assessment": {
+      "type": "string",
+      "enum": [
+        "low",
+        "moderate",
+        "high"
+      ],
+      "default": "low"
+    }
+  },
+  "required": [
+    "well_id",
+    "type",
+    "recommendation"
+  ]
+}

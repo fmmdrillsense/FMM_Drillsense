@@ -1,0 +1,38 @@
+{
+  "name": "PlatformConfig",
+  "type": "object",
+  "properties": {
+    "company_name": {
+      "type": "string",
+      "description": "Company or organization name shown on login"
+    },
+    "access_code": {
+      "type": "string",
+      "description": "Secret code required for new user registration"
+    },
+    "welcome_message": {
+      "type": "string",
+      "description": "Optional welcome message shown on the login screen"
+    },
+    "thresholds": {
+      "type": "string",
+      "description": "JSON string of alert threshold settings"
+    },
+    "ai_config": {
+      "type": "string",
+      "description": "JSON string of AI configuration settings"
+    },
+    "data_integration": {
+      "type": "string",
+      "description": "JSON string of data integration settings"
+    },
+    "security": {
+      "type": "string",
+      "description": "JSON string of security settings"
+    }
+  },
+  "required": [
+    "company_name",
+    "access_code"
+  ]
+}
