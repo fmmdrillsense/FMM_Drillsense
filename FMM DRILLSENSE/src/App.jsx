@@ -6,58 +6,15 @@ import { AuthProvider } from "@/lib/AuthContext";
 import { LiveDataProvider } from "@/lib/LiveDataContext";
 import AppLayout from "@/components/layout/AppLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import Dashboard from "@/pages/Dashboard";
-import Wells from "@/pages/Wells";
-import Alerts from "@/pages/Alerts";
-import Analytics from "@/pages/Analytics";
-import Optimization from "@/pages/Optimization";
-import Settings from "@/pages/Settings";
-import RealTimeMonitor from "@/pages/RealTimeMonitor";
-import AIRiskCenter from "@/pages/AIRiskCenter";
-import WellControl from "@/pages/WellControl";
-import HistoricalAnalytics from "@/pages/HistoricalAnalytics";
-import AIAssistant from "@/pages/AIAssistant";
-import PlatformGuide from "@/pages/PlatformGuide";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
+import Dashboard from "@/pages/Dashboard"; import Wells from "@/pages/Wells"; import Alerts from "@/pages/Alerts"; import Analytics from "@/pages/Analytics"; import Optimization from "@/pages/Optimization"; import Settings from "@/pages/Settings"; import RealTimeMonitor from "@/pages/RealTimeMonitor"; import AIRiskCenter from "@/pages/AIRiskCenter"; import WellControl from "@/pages/WellControl"; import HistoricalAnalytics from "@/pages/HistoricalAnalytics"; import AIAssistant from "@/pages/AIAssistant"; import PlatformGuide from "@/pages/PlatformGuide";
+import Login from "@/pages/Login"; import Register from "@/pages/Register"; import ForgotPassword from "@/pages/ForgotPassword"; import ResetPassword from "@/pages/ResetPassword";
 
 function App() {
-  return (
-    <AuthProvider>
-      <QueryClientProvider client={queryClientInstance}>
-        <Router>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
-              <Route element={<LiveDataProvider />}>
-                <Route element={<AppLayout />}>
-                  <Route path="/" element={<Dashboard />} />
-                  <Route path="/wells" element={<Wells />} />
-                  <Route path="/monitor" element={<RealTimeMonitor />} />
-                  <Route path="/alerts" element={<Alerts />} />
-                  <Route path="/risk" element={<AIRiskCenter />} />
-                  <Route path="/well-control" element={<WellControl />} />
-                  <Route path="/analytics" element={<Analytics />} />
-                  <Route path="/optimization" element={<Optimization />} />
-                  <Route path="/historical" element={<HistoricalAnalytics />} />
-                  <Route path="/copilot" element={<AIAssistant />} />
-                  <Route path="/guide" element={<PlatformGuide />} />
-                  <Route path="/settings" element={<Settings />} />
-                </Route>
-              </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Router>
-        <Toaster />
-      </QueryClientProvider>
-    </AuthProvider>
-  );
+  return <AuthProvider><QueryClientProvider client={queryClientInstance}><LiveDataProvider><Router><Routes>
+    <Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} /><Route path="/forgot-password" element={<ForgotPassword />} /><Route path="/reset-password" element={<ResetPassword />} />
+    <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}><Route element={<AppLayout />}>
+      <Route path="/" element={<Dashboard />} /><Route path="/wells" element={<Wells />} /><Route path="/monitor" element={<RealTimeMonitor />} /><Route path="/alerts" element={<Alerts />} /><Route path="/risk" element={<AIRiskCenter />} /><Route path="/well-control" element={<WellControl />} /><Route path="/analytics" element={<Analytics />} /><Route path="/optimization" element={<Optimization />} /><Route path="/historical" element={<HistoricalAnalytics />} /><Route path="/copilot" element={<AIAssistant />} /><Route path="/guide" element={<PlatformGuide />} /><Route path="/settings" element={<Settings />} />
+    </Route></Route><Route path="*" element={<Navigate to="/" replace />} />
+  </Routes></Router></LiveDataProvider><Toaster /></QueryClientProvider></AuthProvider>;
 }
-
 export default App;
