@@ -1,34 +1,43 @@
-import { Activity } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import "@/components/home/home.css";
+import "@/components/auth.css";
+import OffshoreRigElevation from "@/components/home/OffshoreRigElevation";
+import DrillRigIcon from "@/components/DrillRigIcon";
 
-export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
+// Shared shell for login, registration and password recovery.
+// Dark night-sea background with the faded rig schematic; the form card stays white.
+// Pages may still pass an `icon` prop; it is ignored because every screen now carries the rig mark.
+export default function AuthLayout({ title, subtitle, footer, children }) {
+  const BrandTag = title ? "p" : "h1";
   return (
-    <div className="flex min-h-screen flex-col bg-secondary/60">
-      <header className="flex h-14 items-center border-b border-border bg-white px-4 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Activity className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold text-foreground">FMM DrillSense</p>
-            <p className="text-xs text-muted-foreground">Drilling operations platform</p>
-          </div>
-        </div>
+    <div className="ds-auth">
+      <div className="ds-auth__scene" aria-hidden="true">
+        <OffshoreRigElevation backdrop />
+      </div>
+      <div className="ds-auth__shade" aria-hidden="true" />
+
+      <header className="flex h-14 items-center px-4 sm:px-6">
+        <Link to="/" className="ds-auth__back">
+          <ArrowLeft aria-hidden="true" />
+          Back to home
+        </Link>
       </header>
-      <main className="flex flex-1 items-center justify-center px-4 py-10">
+
+      <main className="flex flex-1 items-center justify-center px-4 pb-14 pt-4">
         <div className="w-full max-w-md">
-          <div className="rounded-lg border border-border bg-white p-6 sm:p-8">
-            <div className="mb-6">
-              {Icon && (
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md border border-border bg-secondary">
-                  <Icon className="h-5 w-5 text-foreground" aria-hidden="true" />
-                </div>
-              )}
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+          <div className="ds-auth__card rounded-xl bg-white p-6 text-foreground sm:p-8">
+            <div className="mb-7 flex flex-col items-center text-center">
+              <div className="ds-auth__mark flex h-16 w-16 items-center justify-center rounded-xl">
+                <DrillRigIcon className="h-12 w-12" />
+              </div>
+              <BrandTag className="mt-3 text-lg font-semibold tracking-tight text-foreground">FMM DrillSense</BrandTag>
+              {title && <h1 className="mt-5 text-xl font-semibold tracking-tight text-foreground">{title}</h1>}
               {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
             </div>
             {children}
           </div>
-          {footer && <p className="mt-6 text-center text-sm text-muted-foreground">{footer}</p>}
+          {footer && <p className="ds-auth__footer mt-6 text-center text-sm">{footer}</p>}
         </div>
       </main>
     </div>

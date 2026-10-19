@@ -1,0 +1,46 @@
+/*
+  Auth screens (login, register, password recovery).
+  Same night-sea palette as the public homepage, with the rig schematic faded behind a white form card.
+*/
+.ds-auth {
+  --ds-abyss: #050d18;
+  --ds-navy: #0a1a2c;
+  --ds-frost: #e6edf5;
+  --ds-steel: #bccbdb;
+  --ds-steel-dim: #b4c4d4;
+  --ds-cyan: #2bd4f5;
+  --ds-sodium: #f2a93b;
+  --ds-beacon: #ff5a4e;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: radial-gradient(110% 70% at 50% 35%, #0c2440 0%, rgba(5, 13, 24, 0) 62%), var(--ds-abyss);
+}
+.ds-auth__scene { position: absolute; inset: 0; z-index: -2; opacity: 0.5; pointer-events: none; }
+.ds-auth__shade {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(48% 58% at 50% 52%, rgba(5, 13, 24, 0.55) 0%, rgba(5, 13, 24, 0.2) 60%, rgba(5, 13, 24, 0.75) 100%);
+}
+.ds-auth__back {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 2px;
+  font-size: 14px; font-weight: 500; color: var(--ds-steel); transition: color 0.15s ease;
+}
+.ds-auth__back:hover { color: var(--ds-frost); }
+.ds-auth__back svg { width: 16px; height: 16px; transition: transform 0.15s ease; }
+.ds-auth__back:hover svg { transform: translateX(-2px); }
+.ds-auth :focus-visible { outline: 2px solid var(--ds-cyan); outline-offset: 3px; }
+.ds-auth__card { box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(230, 237, 245, 0.08); }
+.ds-auth__mark { background: var(--ds-navy); color: var(--ds-frost); box-shadow: inset 0 0 0 1px rgba(43, 212, 245, 0.25); }
+.ds-auth__footer { color: var(--ds-steel); }
+.ds-auth__footer a { color: #7fe3f8 !important; }
+.ds-auth__footer a:hover { color: #ffffff !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-auth *, .ds-auth *::before, .ds-auth *::after { animation: none !important; transition: none !important; }
+  .ds-auth .ds-rig__progress { stroke-dashoffset: 0; }
+}

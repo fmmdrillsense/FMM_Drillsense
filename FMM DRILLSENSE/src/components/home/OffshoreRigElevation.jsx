@@ -4,8 +4,9 @@ import { useMediaQuery } from "@/components/home/useHomeMotion";
 // Original schematic elevation of a moored semi-submersible drilling rig,
 // marine riser, BOP stack and a deviated well below the mudline.
 // Purely illustrative: it does not represent a specific asset or live data.
+// `backdrop` renders it as a decorative, full-bleed background (used on the auth screens).
 
-function wavePath(y, amp, half, from = -1400, to = 1200) {
+function wavePath(y, amp, half, from = -1400, to = 1700) {
   let d = `M${from} ${y} q${half / 2} ${-amp} ${half} 0`;
   for (let x = from + half; x < to; x += half) d += ` t${half} 0`;
   return d;
@@ -35,20 +36,24 @@ const WELL_PATH = "M300 606 L300 650 C300 700 330 750 440 786";
 const DECK_LIGHTS = Array.from({ length: 13 }, (_, i) => 150 + i * 25);
 const RAIL_TICKS = Array.from({ length: 24 }, (_, i) => 372 + i * 18);
 
-export default function OffshoreRigElevation() {
+export default function OffshoreRigElevation({ backdrop = false }) {
   const compact = useMediaQuery("(max-width: 959px)");
   const lattice = useMemo(derrickLattice, []);
   const waves = useMemo(() => [wavePath(470, 2.6, 20), wavePath(479, 1.6, 26)], []);
 
+  let viewBox = compact ? "395 120 635 790" : "0 0 1000 900";
+  let aspect = compact ? "xMidYMid meet" : "xMaxYMid meet";
+  if (backdrop) { viewBox = "100 20 1200 880"; aspect = "xMidYMid slice"; }
+  const a11y = backdrop ? { "aria-hidden": true, focusable: "false" } : { role: "img", "aria-labelledby": "ds-rig-title" };
+
   return (
     <svg
       className="ds-rig"
-      viewBox={compact ? "395 120 635 790" : "0 0 1000 900"}
-      preserveAspectRatio={compact ? "xMidYMid meet" : "xMaxYMid meet"}
-      role="img"
-      aria-labelledby="ds-rig-title"
+      viewBox={viewBox}
+      preserveAspectRatio={aspect}
+      {...a11y}
     >
-      <title id="ds-rig-title">Schematic elevation of a semi-submersible drilling rig, marine riser, blowout preventer and a deviated well path below the seabed</title>
+      {!backdrop && <title id="ds-rig-title">Schematic elevation of a semi-submersible drilling rig, marine riser, blowout preventer and a deviated well path below the seabed</title>}
       <defs>
         <linearGradient id="ds-horizon" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2BD4F5" stopOpacity="0" />
@@ -163,7 +168,8 @@ export default function OffshoreRigElevation() {
           <rect x="424" y="774" width="40" height="22" className="ds-rig__target" />
         </g>
 
-        {/* Engineering annotations */}
+        {/* Engineering annotations (left out of the decorative backdrop so they never collide with UI text) */}
+        {!backdrop && <>
         <g className="ds-rig__rail">
           <path d="M70 372 V786" />
           {RAIL_TICKS.map((y, i) => <path key={y} d={`M${i % 5 === 0 ? 62 : 66} ${y} H70`} />)}
@@ -180,9 +186,10 @@ export default function OffshoreRigElevation() {
           <path d="M470 786 H500" className="ds-rig__leader" /><text x="506" y="789">TARGET</text>
           <path d="M156 228 V206 H130" className="ds-rig__leader" /><text x="124" y="209" textAnchor="end">HELIDECK</text>
         </g>
+        </>}
       </g>
 
-      <text className="ds-rig__caption" x={compact ? 405 : 990} y={compact ? 140 : 24} textAnchor={compact ? "start" : "end"}>SCHEMATIC ELEVATION · NOT TO SCALE</text>
+      {!backdrop && <text className="ds-rig__caption" x={compact ? 405 : 990} y={compact ? 140 : 24} textAnchor={compact ? "start" : "end"}>SCHEMATIC ELEVATION · NOT TO SCALE</text>}
     </svg>
   );
 }
