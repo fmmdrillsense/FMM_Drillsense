@@ -1,0 +1,15 @@
+/* Control-room video frame. Scoped and additive: matches .ds-app__frame, never overrides home.css. */
+.ds-home .ds-video {
+  position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--ds-navy);
+  border-radius: 6px; border: 1px solid rgba(230, 237, 245, 0.18);
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.7), 0 0 0 8px rgba(147, 167, 189, 0.06);
+}
+.ds-home .ds-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ds-home .ds-video__toggle {
+  position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 14px; border-radius: 3px; border: 1px solid var(--ds-line-strong);
+  background: rgba(5, 13, 24, 0.72); color: var(--ds-frost); font-size: 14px; font-weight: 600; cursor: pointer;
+  backdrop-filter: blur(4px); transition: border-color 0.18s ease;
+}
+.ds-home .ds-video__toggle:hover { border-color: var(--ds-frost); }
+.ds-home .ds-video__toggle svg { width: 16px; height: 16px; }
