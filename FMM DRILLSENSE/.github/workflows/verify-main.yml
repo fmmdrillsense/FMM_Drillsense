@@ -22,7 +22,7 @@ jobs:
       - run: npm run lint
       - run: npm test
   supabase-integration:
-    if: ${{ secrets.SUPABASE_TEST_EMAIL != '' && secrets.SUPABASE_TEST_PASSWORD != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
+    if: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL != '' && secrets.SUPABASE_TEST_USER_B_EMAIL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,5 +37,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_TEST_EMAIL: ${{ secrets.SUPABASE_TEST_EMAIL }}
-          SUPABASE_TEST_PASSWORD: ${{ secrets.SUPABASE_TEST_PASSWORD }}
+          SUPABASE_TEST_USER_A_EMAIL: ${{ secrets.SUPABASE_TEST_USER_A_EMAIL }}
+          SUPABASE_TEST_USER_A_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_A_PASSWORD }}
+          SUPABASE_TEST_USER_B_EMAIL: ${{ secrets.SUPABASE_TEST_USER_B_EMAIL }}
+          SUPABASE_TEST_USER_B_PASSWORD: ${{ secrets.SUPABASE_TEST_USER_B_PASSWORD }}
