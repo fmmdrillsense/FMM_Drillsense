@@ -1,20 +1,45 @@
 import db from "@/lib/db";
-import { Bell, Search, Radio, WifiOff, AlertTriangle, AlertOctagon, ShieldAlert, Info, X, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Bell, Search, Menu, AlertTriangle, AlertOctagon, ShieldAlert, Info, X, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useLiveData } from "@/lib/LiveDataContext";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { playAlarm } from "@/lib/alertSound";
+import { findNavItem } from "./navigation";
 
 const severityIcon = { info: Info, warning: AlertTriangle, critical: AlertOctagon, emergency: ShieldAlert };
 const severityColor = { info: "text-primary", warning: "text-warning", critical: "text-critical", emergency: "text-critical" };
 
-export default function TopBar() {
-  const { isLive, isConnected, connection } = useLiveData();
+function SourceStatus({ connection, fetchStatus, isConnected }) {
+  let tone = "neutral";
+  let label = "No data source";
+  if (isConnected) {
+    const name = connection?.sourceName || connection?.sourceId || "Data source";
+    if (fetchStatus === "live") { tone = "live"; label = `Live · ${name}`; }
+    else if (fetchStatus === "no_sim") { tone = "warning"; label = `${name} · no data`; }
+    else if (fetchStatus === "error") { tone = "critical"; label = `${name} · error`; }
+    else { label = `${name} · connecting`; }
+  }
+  const dot = { live: "bg-success", warning: "bg-warning", critical: "bg-critical", neutral: "bg-gray-400" }[tone];
+  return (
+    <Link
+      to="/monitor"
+      className="inline-flex h-8 max-w-[14rem] items-center gap-2 rounded-md border border-border bg-white px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
+      title="Data source status (opens Live Monitor)"
+    >
+      <span className={cn("h-2 w-2 flex-shrink-0 rounded-full", dot)} aria-hidden="true" />
+      <span className="truncate">{label}</span>
+    </Link>
+  );
+}
+
+export default function TopBar({ onOpenMenu }) {
+  const { isConnected, connection, fetchStatus } = useLiveData();
   const navigate = useNavigate();
+  const location = useLocation();
+  const current = findNavItem(location.pathname);
   const [bellOpen, setBellOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeAlerts, setActiveAlerts] = useState([]);
@@ -47,8 +72,13 @@ export default function TopBar() {
     const handleClick = (event) => {
       if (bellRef.current && !bellRef.current.contains(event.target)) setBellOpen(false);
     };
+    const handleKey = (event) => { if (event.key === "Escape") setBellOpen(false); };
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, []);
 
   const handleSearch = (event) => {
@@ -74,14 +104,96 @@ export default function TopBar() {
   };
 
   const criticalCount = activeAlerts.filter((alert) => alert.severity === "critical" || alert.severity === "emergency").length;
+
   return (
-    <header className="h-16 border-b border-border bg-card/50 backdrop-blur-xl flex items-center justify-between px-6 sticky top-0 z-40">
-      <div className="flex items-center gap-4"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Search wells, alerts... (Enter)" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} onKeyDown={handleSearch} className="w-72 pl-9 bg-secondary/50 border-border/50 h-9 text-sm" /></div></div>
-      <div className="flex items-center gap-3">
-        {isLive ? <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-success/10 border border-success/20"><Radio className="w-3 h-3 text-success animate-pulse" /><span className="text-xs font-medium text-success">{connection?.sourceName}</span></div> : isConnected ? <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-warning/10 border border-warning/20"><Radio className="w-3 h-3 text-warning" /><span className="text-xs font-medium text-warning">NO SIM</span></div> : <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border"><WifiOff className="w-3 h-3 text-muted-foreground" /><span className="text-xs font-medium text-muted-foreground">OFFLINE</span></div>}
-        <div className="relative" ref={bellRef}><Button variant="ghost" size="icon" className="relative h-9 w-9" onClick={() => { setBellOpen((open) => !open); setHasNewAlert(false); }}><Bell className={cn("w-4 h-4 transition-colors", bellOpen || hasNewAlert ? "text-foreground" : "text-muted-foreground", hasNewAlert && "animate-bounce")} />{hasNewAlert && <span className="absolute inset-0 rounded-full border-2 border-warning animate-ping opacity-60 pointer-events-none" />}{activeAlerts.length > 0 && <span className={cn("absolute -top-0.5 -right-0.5 min-w-4 h-4 px-0.5 rounded-full text-[10px] font-bold text-white flex items-center justify-center", criticalCount > 0 ? "bg-critical" : "bg-warning")}>{activeAlerts.length > 99 ? "99+" : activeAlerts.length}</span>}</Button>
-          {bellOpen && <div className="absolute right-0 top-full mt-2 w-96 rounded-xl border border-border bg-card shadow-xl z-50 overflow-hidden"><div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary/30"><span className="text-sm font-semibold text-foreground">Active Alerts</span><div className="flex items-center gap-2">{activeAlerts.length > 0 && <button type="button" onClick={clearAlertMessages} disabled={clearingAlerts} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-critical disabled:opacity-50"><Trash2 className="w-3.5 h-3.5" />Clear</button>}<Link to="/alerts" onClick={() => setBellOpen(false)} className="text-xs text-primary hover:underline">View all</Link><button type="button" onClick={() => setBellOpen(false)}><X className="w-4 h-4 text-muted-foreground" /></button></div></div><div className="max-h-80 overflow-y-auto">{activeAlerts.length === 0 ? <div className="py-10 text-center text-sm text-muted-foreground">No active alerts</div> : activeAlerts.slice(0, 10).map((alert) => { const Icon = severityIcon[alert.severity] || AlertTriangle; return <Link key={alert.id} to="/alerts" onClick={() => setBellOpen(false)} className="flex items-start gap-3 px-4 py-3 border-b border-border/50 hover:bg-secondary/40 transition-colors last:border-0"><Icon className={cn("w-4 h-4 mt-0.5 flex-shrink-0", severityColor[alert.severity])} /><div className="flex-1 min-w-0"><p className="text-xs font-medium text-foreground truncate">{alert.title}</p><p className="text-[11px] text-muted-foreground">{alert.well_name} · {format(new Date(alert.created_date), "MMM d, HH:mm")}</p></div><span className={cn("text-[10px] font-bold uppercase", severityColor[alert.severity])}>{alert.severity}</span></Link>; })}</div></div>}
-        </div>
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-white px-4 sm:px-6 lg:px-8">
+      <button
+        type="button"
+        onClick={onOpenMenu}
+        className="-ml-1 rounded-md p-2 text-gray-700 hover:bg-secondary lg:hidden"
+        aria-label="Open navigation"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+
+      <div className="min-w-0 flex-1">
+        {current && (
+          <p className="truncate text-sm">
+            <span className="hidden text-muted-foreground sm:inline">{current.group} / </span>
+            <span className="font-medium text-foreground">{current.item.label}</span>
+          </p>
+        )}
+      </div>
+
+      <div className="relative hidden md:block">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          aria-label="Search alerts"
+          placeholder="Search alerts…"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          onKeyDown={handleSearch}
+          className="h-8 w-56 bg-white pl-9 text-sm lg:w-64"
+        />
+      </div>
+
+      <SourceStatus connection={connection} fetchStatus={fetchStatus} isConnected={isConnected} />
+
+      <div className="relative" ref={bellRef}>
+        <button
+          type="button"
+          aria-label={`Active alerts: ${activeAlerts.length}`}
+          aria-expanded={bellOpen}
+          onClick={() => { setBellOpen((open) => !open); setHasNewAlert(false); }}
+          className={cn("relative flex h-8 w-8 items-center justify-center rounded-md border border-border bg-white text-gray-700 hover:bg-secondary", hasNewAlert && "border-warning")}
+        >
+          <Bell className="h-4 w-4" />
+          {activeAlerts.length > 0 && (
+            <span className={cn("absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white", criticalCount > 0 ? "bg-critical" : "bg-warning")}>
+              {activeAlerts.length > 99 ? "99+" : activeAlerts.length}
+            </span>
+          )}
+        </button>
+        {bellOpen && (
+          <div className="absolute right-0 top-full z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-white shadow-lg">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <span className="text-sm font-semibold text-foreground">Active alerts</span>
+              <div className="flex items-center gap-3">
+                {activeAlerts.length > 0 && (
+                  <button type="button" onClick={clearAlertMessages} disabled={clearingAlerts} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-critical disabled:opacity-50">
+                    <Trash2 className="h-3.5 w-3.5" /> Clear
+                  </button>
+                )}
+                <Link to="/alerts" onClick={() => setBellOpen(false)} className="text-xs font-medium text-primary hover:text-primary-hover hover:underline">View all</Link>
+                <button type="button" onClick={() => setBellOpen(false)} aria-label="Close alerts">
+                  <X className="h-4 w-4 text-muted-foreground" />
+                </button>
+              </div>
+            </div>
+            <div className="max-h-80 overflow-y-auto">
+              {activeAlerts.length === 0 ? (
+                <div className="py-10 text-center text-sm text-muted-foreground">No active alerts</div>
+              ) : (
+                activeAlerts.slice(0, 10).map((alert) => {
+                  const Icon = severityIcon[alert.severity] || AlertTriangle;
+                  return (
+                    <Link key={alert.id} to="/alerts" onClick={() => setBellOpen(false)} className="flex items-start gap-3 border-b border-border px-4 py-3 last:border-0 hover:bg-secondary">
+                      <Icon className={cn("mt-0.5 h-4 w-4 flex-shrink-0", severityColor[alert.severity])} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">{alert.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {alert.well_name || "Unassigned well"}
+                          {alert.created_date ? ` · ${format(new Date(alert.created_date), "MMM d, HH:mm")}` : ""}
+                        </p>
+                      </div>
+                      <span className={cn("text-[11px] font-semibold uppercase", severityColor[alert.severity])}>{alert.severity}</span>
+                    </Link>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

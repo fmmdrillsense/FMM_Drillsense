@@ -1,99 +1,119 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Drill,
-  AlertTriangle,
-  BrainCircuit,
-  Settings,
-  Zap,
-  ChevronLeft,
-  ChevronRight,
-  Activity,
-  MonitorDot,
-  ShieldAlert,
-  History,
-  MessageSquareDot,
-  ShieldCheck,
-  BookOpen
-} from "lucide-react";
+import { Activity, ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
+import db from "@/lib/db";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { NAV_GROUPS, isActivePath } from "./navigation";
 
-const navItems = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "Wells", icon: Drill, path: "/wells" },
-  { label: "Live Monitor", icon: MonitorDot, path: "/monitor" },
-  { label: "Alerts", icon: AlertTriangle, path: "/alerts" },
-  { label: "AI Risk Center", icon: ShieldAlert, path: "/risk" },
-  { label: "Well Control", icon: ShieldCheck, path: "/well-control" },
-  { label: "AI Analytics", icon: BrainCircuit, path: "/analytics" },
-  { label: "Optimization", icon: Zap, path: "/optimization" },
-  { label: "Historical", icon: History, path: "/historical" },
-  { label: "AI Copilot", icon: MessageSquareDot, path: "/copilot" },
-  { label: "Platform Guide", icon: BookOpen, path: "/guide" },
-  { label: "Settings", icon: Settings, path: "/settings" },
-];
-
-export default function Sidebar() {
+export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOpen = false, onCloseMobile }) {
   const location = useLocation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    let disposed = false;
+    db.auth.me().then((profile) => { if (!disposed) setUser(profile); }).catch(() => {});
+    return () => { disposed = true; };
+  }, []);
+
+  const signOut = () => db.auth.logout("/login").catch(() => { window.location.href = "/login"; });
 
   return (
-    <aside
-      className={cn(
-        "fixed left-0 top-0 h-screen bg-sidebar border-r border-sidebar-border flex flex-col z-50 transition-all duration-300",
-        collapsed ? "w-[68px]" : "w-[240px]"
-      )}
-    >
-      {/* Logo */}
-      <div className="h-16 flex items-center px-4 border-b border-sidebar-border flex-shrink-0">
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-            <Activity className="w-4 h-4 text-primary" />
+    <>
+      <div
+        aria-hidden="true"
+        onClick={onCloseMobile}
+        className={cn("fixed inset-0 z-40 bg-gray-900/30 transition-opacity lg:hidden", mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")}
+      />
+      <aside
+        aria-label="Main navigation"
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-white transition-[transform,width] duration-200 lg:translate-x-0",
+          mobileOpen ? "translate-x-0" : "-translate-x-full",
+          collapsed ? "lg:w-[72px]" : "lg:w-64"
+        )}
+      >
+        <div className={cn("flex h-14 flex-shrink-0 items-center gap-3 border-b border-border px-4", collapsed && "lg:justify-center lg:px-0")}>
+          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <Activity className="h-4 w-4" aria-hidden="true" />
           </div>
-          {!collapsed && (
-            <div className="flex flex-col">
-              <span className="text-sm font-bold text-foreground tracking-tight">DrillSense</span>
-              <span className="text-[10px] text-sidebar-foreground/60 font-mono uppercase tracking-widest">AI Surveillance</span>
+          <div className={cn("min-w-0 leading-tight", collapsed && "lg:hidden")}>
+            <p className="truncate text-sm font-semibold text-foreground">FMM DrillSense</p>
+            <p className="truncate text-xs text-muted-foreground">Drilling operations</p>
+          </div>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="ml-auto rounded-md p-2 text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden"
+            aria-label="Close navigation"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
+          {NAV_GROUPS.map((group, groupIndex) => (
+            <div key={group.label} className={cn(groupIndex > 0 && "mt-5")}>
+              <p className={cn("mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", collapsed && "lg:sr-only")}>
+                {group.label}
+              </p>
+              {collapsed && groupIndex > 0 && <div className="mx-3 mb-2 hidden border-t border-border lg:block" aria-hidden="true" />}
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active = isActivePath(location.pathname, item.path);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.path}>
+                      <Link
+                        to={item.path}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors",
+                          collapsed && "lg:justify-center lg:px-0",
+                          active
+                            ? "bg-accent font-medium text-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r before:bg-primary"
+                            : "text-gray-700 hover:bg-secondary hover:text-foreground"
+                        )}
+                      >
+                        <Icon className={cn("h-[18px] w-[18px] flex-shrink-0", active ? "text-primary" : "text-gray-500")} aria-hidden="true" />
+                        <span className={cn("truncate", collapsed && "lg:sr-only")}>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="flex-shrink-0 border-t border-border p-3">
+          {user && (
+            <div className={cn("mb-2 min-w-0 px-3", collapsed && "lg:hidden")}>
+              <p className="truncate text-sm font-medium text-foreground">{user.full_name || user.email}</p>
+              <p className="truncate text-xs text-muted-foreground">{user.role === "admin" ? "Administrator" : "Engineer"} · {user.email}</p>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Navigation — scrollable */}
-      <nav className="flex-1 py-3 px-2.5 space-y-0.5 overflow-y-auto">
-        {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 group",
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-secondary"
-              )}
+          <div className={cn("flex items-center gap-1", collapsed && "lg:flex-col")}>
+            <button
+              type="button"
+              onClick={signOut}
+              title="Sign out"
+              className={cn("flex h-9 flex-1 items-center gap-2 rounded-md px-3 text-sm text-gray-700 hover:bg-secondary hover:text-foreground", collapsed && "lg:w-full lg:flex-none lg:justify-center lg:px-0")}
             >
-              <item.icon className={cn("w-[17px] h-[17px] flex-shrink-0", isActive ? "text-primary" : "opacity-80")} />
-              {!collapsed && <span className="text-[13px]">{item.label}</span>}
-              {isActive && !collapsed && (
-                <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* Collapse toggle */}
-      <div className="p-2.5 border-t border-sidebar-border flex-shrink-0">
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="w-full flex items-center justify-center py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-        >
-          {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
-      </div>
-    </aside>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span className={cn(collapsed && "lg:sr-only")}>Sign out</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              className="hidden h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground lg:flex"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }

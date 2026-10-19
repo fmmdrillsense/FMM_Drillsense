@@ -1,70 +1,96 @@
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { AXIS_STROKE, AXIS_TICK, CHART_COLORS, GRID_STROKE, TOOLTIP_STYLE, formatClock, formatNumber } from "@/lib/chartTheme";
 
-// Generate simulated real-time data
-function generateMockData(points = 24) {
-  const data = [];
-  const now = new Date();
-  for (let i = points; i >= 0; i--) {
-    const time = new Date(now - i * 3600000);
-    data.push({
-      time: time.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-      rop: 45 + Math.random() * 35 + Math.sin(i / 3) * 10,
-      spp: 2800 + Math.random() * 400 + Math.cos(i / 4) * 150,
-      torque: 8 + Math.random() * 6 + Math.sin(i / 5) * 2,
-    });
-  }
-  return data;
-}
-
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload) return null;
-  return (
-    <div className="bg-card border border-border rounded-lg p-3 shadow-xl">
-      <p className="text-xs text-muted-foreground mb-1.5">{label}</p>
-      {payload.map((entry, i) => (
-        <div key={i} className="flex items-center gap-2 text-xs">
-          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-          <span className="text-muted-foreground">{entry.name}:</span>
-          <span className="font-mono font-medium text-foreground">{entry.value?.toFixed(1)}</span>
-        </div>
-      ))}
-    </div>
+/**
+ * Trend chart for real samples only. Pass `data` (e.g. LiveDataContext.dataHistory)
+ * and either `series` or a single `dataKey`. With no samples it shows an empty state.
+ */
+export default function DrillingChart({
+  data = [],
+  dataKey = "rop",
+  series,
+  title = "ROP",
+  color = CHART_COLORS.blue,
+  unit = "",
+  digits = 1,
+  height = 240,
+  timeKey = "_t",
+}) {
+  const lines = series?.length ? series : [{ key: dataKey, label: title, color }];
+  const points = (Array.isArray(data) ? data : []).filter(
+    (row) => row && row[timeKey] != null && lines.some((line) => typeof row[line.key] === "number" && Number.isFinite(row[line.key]))
   );
-};
-
-export default function DrillingChart({ dataKey = "rop", title = "ROP", color = "hsl(210, 100%, 56%)", unit = "ft/hr" }) {
-  const data = generateMockData();
+  const latest = points[points.length - 1];
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</span>
-        <span className="text-xs font-mono text-foreground">
-          {data[data.length - 1]?.[dataKey]?.toFixed(1)} {unit}
-        </span>
+    <section className="rounded-lg border border-border bg-card" aria-label={`${title} trend`}>
+      <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
+          <p className="text-xs text-muted-foreground">{unit ? `Unit: ${unit}` : "Units as reported by source"} · {points.length} samples</p>
+        </div>
+        <div className="text-right">
+          {lines.map((line) => {
+            const value = latest ? formatNumber(latest[line.key], digits) : null;
+            return (
+              <p key={line.key} className="whitespace-nowrap text-xs text-muted-foreground">
+                {lines.length > 1 && <span className="mr-1">{line.label}</span>}
+                <span className="font-mono text-sm font-semibold text-foreground">{value ?? "Unavailable"}</span>
+                {value && unit ? <span className="ml-1">{unit}</span> : null}
+              </p>
+            );
+          })}
+        </div>
+      </header>
+      <div className="px-2 pb-2 pt-3">
+        {points.length < 2 ? (
+          <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height }}>
+            Waiting for at least two real samples
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={height}>
+            <LineChart data={points} margin={{ top: 4, right: 12, bottom: 0, left: 4 }}>
+              <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+              <XAxis
+                dataKey={timeKey}
+                type="number"
+                scale="time"
+                domain={["dataMin", "dataMax"]}
+                tickFormatter={formatClock}
+                tick={AXIS_TICK}
+                stroke={AXIS_STROKE}
+                minTickGap={40}
+              />
+              <YAxis
+                tick={AXIS_TICK}
+                stroke={AXIS_STROKE}
+                width={56}
+                domain={["auto", "auto"]}
+                tickFormatter={(value) => formatNumber(value, Math.abs(value) >= 100 ? 0 : digits) ?? ""}
+              />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(value) => formatClock(value)}
+                formatter={(value, name) => [`${formatNumber(value, digits) ?? "Unavailable"}${unit ? ` ${unit}` : ""}`, name]}
+              />
+              <Legend verticalAlign="top" height={24} iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+              {lines.map((line, index) => (
+                <Line
+                  key={line.key}
+                  type="monotone"
+                  dataKey={line.key}
+                  name={line.label}
+                  stroke={line.color || [CHART_COLORS.blue, CHART_COLORS.charcoal, CHART_COLORS.teal][index % 3]}
+                  strokeWidth={2}
+                  dot={false}
+                  connectNulls={false}
+                  isAnimationActive={false}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        )}
       </div>
-      <ResponsiveContainer width="100%" height={180}>
-        <AreaChart data={data}>
-          <defs>
-            <linearGradient id={`grad-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={color} stopOpacity={0.3} />
-              <stop offset="95%" stopColor={color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(222, 30%, 14%)" />
-          <XAxis dataKey="time" tick={{ fontSize: 10, fill: "hsl(215, 20%, 55%)" }} tickLine={false} axisLine={false} />
-          <YAxis tick={{ fontSize: 10, fill: "hsl(215, 20%, 55%)" }} tickLine={false} axisLine={false} width={40} />
-          <Tooltip content={<CustomTooltip />} />
-          <Area
-            type="monotone"
-            dataKey={dataKey}
-            stroke={color}
-            strokeWidth={2}
-            fill={`url(#grad-${dataKey})`}
-            name={title}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
+    </section>
   );
 }

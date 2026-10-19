@@ -1,69 +1,51 @@
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
+import { WELL_STATUS, RISK_STYLE } from "@/lib/operationalStatus";
 
-const statusConfig = {
-  drilling: { color: "bg-success/20 text-success border-success/30", label: "Drilling" },
-  tripping: { color: "bg-primary/20 text-primary border-primary/30", label: "Tripping" },
-  casing: { color: "bg-accent/20 text-accent border-accent/30", label: "Casing" },
-  cementing: { color: "bg-chart-4/20 text-chart-4 border-chart-4/30", label: "Cementing" },
-  completed: { color: "bg-muted text-muted-foreground border-border", label: "Completed" },
-  suspended: { color: "bg-warning/20 text-warning border-warning/30", label: "Suspended" },
-  abandoned: { color: "bg-critical/20 text-critical border-critical/30", label: "Abandoned" },
-};
-
-const riskConfig = {
-  low: "bg-success/10 text-success",
-  moderate: "bg-warning/10 text-warning",
-  high: "bg-critical/10 text-critical",
-  critical: "bg-critical text-white",
-};
+const num = (value) => (value === null || value === undefined || value === "" ? null : Number.isFinite(Number(value)) ? Number(value) : null);
 
 export default function WellStatusCard({ well }) {
-  const status = statusConfig[well.status] || statusConfig.drilling;
-  const depthProgress = well.target_depth_ft ? ((well.current_depth_ft || 0) / well.target_depth_ft * 100).toFixed(0) : 0;
+  const status = WELL_STATUS[well.status] || { label: well.status || "Status unknown", dot: "bg-gray-400" };
+  const current = num(well.current_depth_ft);
+  const target = num(well.target_depth_ft);
+  const progress = current != null && target ? Math.min(100, Math.max(0, (current / target) * 100)) : null;
 
   return (
-    <div className="group rounded-xl border border-border bg-card p-4 hover:border-primary/30 transition-all duration-200 hover:shadow-lg hover:shadow-primary/5">
-      <div className="flex items-start justify-between mb-3">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">{well.name}</h3>
-          <div className="flex items-center gap-1 mt-0.5">
-            <MapPin className="w-3 h-3 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">{well.field}</span>
-          </div>
+    <div className="rounded-lg border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-sm font-semibold text-foreground">{well.name}</h3>
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3 w-3" aria-hidden="true" /> {well.field || "Field not set"}
+          </p>
         </div>
-        <Badge variant="outline" className={cn("text-[10px] font-semibold", status.color)}>
-          {status.label}
-        </Badge>
+        <span className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-xs font-medium text-foreground">
+          <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} aria-hidden="true" /> {status.label}
+        </span>
       </div>
 
-      {/* Depth progress */}
-      <div className="mb-3">
-        <div className="flex justify-between text-xs text-muted-foreground mb-1">
-          <span>{(well.current_depth_ft || 0).toLocaleString()} ft</span>
-          <span>{(well.target_depth_ft || 0).toLocaleString()} ft</span>
+      <div className="mt-3">
+        <div className="mb-1 flex justify-between text-xs text-muted-foreground">
+          <span>{current != null ? `${current.toLocaleString()} ft` : "Depth unavailable"}</span>
+          <span>{target != null ? `Target ${target.toLocaleString()} ft` : "Target not set"}</span>
         </div>
-        <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
-          <div
-            className="h-full rounded-full bg-primary transition-all duration-500"
-            style={{ width: `${Math.min(depthProgress, 100)}%` }}
-          />
+        <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+          {progress != null && <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />}
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          {well.mud_weight_ppg && (
-            <span className="text-xs font-mono text-muted-foreground">{well.mud_weight_ppg} ppg</span>
+          {well.mud_weight_ppg != null && well.mud_weight_ppg !== "" && <span className="font-mono text-xs text-muted-foreground">{well.mud_weight_ppg} ppg</span>}
+          {well.risk_level ? (
+            <span className={cn("rounded-md border px-2 py-0.5 text-xs font-medium capitalize", RISK_STYLE[well.risk_level] || "border-border text-foreground")}>{well.risk_level} risk</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">Risk not assessed</span>
           )}
-          <Badge variant="secondary" className={cn("text-[10px]", riskConfig[well.risk_level] || riskConfig.low)}>
-            {well.risk_level || "low"} risk
-          </Badge>
         </div>
-        <Link to={`/wells?id=${well.id}`} className="opacity-0 group-hover:opacity-100 transition-opacity">
-          <ArrowRight className="w-4 h-4 text-primary" />
+        <Link to={`/wells?id=${well.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover">
+          Open <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
     </div>

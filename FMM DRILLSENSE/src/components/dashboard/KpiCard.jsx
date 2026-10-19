@@ -1,41 +1,40 @@
 import { cn } from "@/lib/utils";
-import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
-export default function KpiCard({ title, value, unit, trend, trendLabel, icon: Icon, variant = "default" }) {
-  const variantStyles = {
-    default: "border-border",
-    success: "border-success/30 bg-success/5",
-    warning: "border-warning/30 bg-warning/5",
-    critical: "border-critical/30 bg-critical/5",
-    primary: "border-primary/30 bg-primary/5",
-  };
+const isMissing = (value) => value === null || value === undefined || value === "" || value === "—" || (typeof value === "number" && !Number.isFinite(value));
 
-  const TrendIcon = trend > 0 ? TrendingUp : trend < 0 ? TrendingDown : Minus;
-  const trendColor = trend > 0 ? "text-success" : trend < 0 ? "text-critical" : "text-muted-foreground";
+const variantStyles = {
+  default: "border-border",
+  primary: "border-border",
+  success: "border-border",
+  warning: "border-warning/50",
+  critical: "border-critical/50",
+};
 
+/**
+ * Operational metric card. Missing values render as "Unavailable" – never as zero.
+ * `trend` is accepted for backwards compatibility but no arrow is drawn: the card
+ * only shows a direction when the caller provides an explicit, data-backed label.
+ */
+export default function KpiCard({ title, value, unit, icon: Icon, meta, trendLabel, variant = "default", className }) {
+  const missing = isMissing(value);
+  const secondary = meta ?? trendLabel;
   return (
-    <div className={cn(
-      "rounded-xl border bg-card p-4 transition-all duration-200 hover:shadow-lg hover:shadow-primary/5",
-      variantStyles[variant]
-    )}>
-      <div className="flex items-start justify-between mb-3">
-        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</span>
-        {Icon && (
-          <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center">
-            <Icon className="w-4 h-4 text-muted-foreground" />
-          </div>
+    <div className={cn("flex min-h-[112px] flex-col justify-between rounded-lg border bg-card p-4", variantStyles[variant] || variantStyles.default, className)}>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</span>
+        {Icon && <Icon className="h-4 w-4 flex-shrink-0 text-gray-400" aria-hidden="true" />}
+      </div>
+      <div className="mt-3 flex items-baseline gap-1.5">
+        {missing ? (
+          <span className="text-base font-medium text-muted-foreground">Unavailable</span>
+        ) : (
+          <>
+            <span className={cn("font-mono text-2xl font-semibold tracking-tight", variant === "critical" ? "text-critical" : variant === "warning" ? "text-warning" : "text-foreground")}>{value}</span>
+            {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
+          </>
         )}
       </div>
-      <div className="flex items-baseline gap-1.5">
-        <span className="text-2xl font-bold text-foreground font-mono tracking-tight">{value}</span>
-        {unit && <span className="text-xs text-muted-foreground font-medium">{unit}</span>}
-      </div>
-      {trendLabel && (
-        <div className="flex items-center gap-1.5 mt-2">
-          <TrendIcon className={cn("w-3 h-3", trendColor)} />
-          <span className={cn("text-xs font-medium", trendColor)}>{trendLabel}</span>
-        </div>
-      )}
+      {secondary && <p className="mt-1.5 truncate text-xs text-muted-foreground">{secondary}</p>}
     </div>
   );
 }
