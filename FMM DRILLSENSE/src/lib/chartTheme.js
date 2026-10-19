@@ -1,29 +1,53 @@
-// Shared chart styling for the white enterprise theme.
+import { createElement } from "react";
+
+// Shared chart styling: white canvas, deep-sea-blue structure, white bold numbers on blue pills.
 // Colours are presentation only; they never change the plotted values.
+export const SEA = {
+  abyss: "#0B3C5D", // deep sea blue: number pills, headings
+  deep: "#164E7A",
+  blue: "#1D6FA3",
+  mid: "#3A8DC9",
+  light: "#7FB3DA", // light deep sea blue: axes and secondary text (replaces ash grey)
+  pale: "#D6E8F5", // grid lines and borders
+  mist: "#F3F8FC", // empty-state fill
+};
+
+export const CHART_BG = "#FFFFFF";
+
 export const CHART_COLORS = {
-  blue: "#2563EB",
-  charcoal: "#111827",
-  slate: "#475569",
-  teal: "#0F766E",
-  violet: "#6D28D9",
+  blue: SEA.blue,
+  charcoal: SEA.abyss,
+  slate: SEA.light,
+  teal: "#0E7490",
+  violet: SEA.deep,
   amber: "#B45309",
   red: "#DC2626",
   green: "#15803D",
 };
 
-export const SERIES_COLORS = ["#2563EB", "#111827", "#0F766E", "#6D28D9", "#B45309", "#475569", "#0369A1", "#BE185D"];
+export const SERIES_COLORS = [SEA.abyss, SEA.mid, "#0E7490", SEA.blue, "#5B8DB8", SEA.deep, "#2C8FB8", SEA.light];
 
-export const GRID_STROKE = "#E5E7EB";
-export const AXIS_STROKE = "#D1D5DB";
-export const AXIS_TICK = { fontSize: 12, fill: "#4B5563" };
+export const GRID_STROKE = SEA.pale;
+export const AXIS_STROKE = SEA.light;
 
 export const TOOLTIP_STYLE = {
   background: "#FFFFFF",
-  border: "1px solid #E5E7EB",
+  border: `1px solid ${SEA.pale}`,
   borderRadius: 6,
-  boxShadow: "0 4px 12px rgba(17, 24, 39, 0.08)",
-  color: "#111827",
+  boxShadow: "0 4px 12px rgba(11, 60, 93, 0.12)",
+  color: SEA.abyss,
   fontSize: 12,
+};
+
+export const VALUE_PILL_STYLE = {
+  background: SEA.abyss,
+  color: "#FFFFFF",
+  fontWeight: 700,
+  borderRadius: 6,
+  padding: "2px 8px",
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+  fontSize: 12,
+  whiteSpace: "nowrap",
 };
 
 export const formatClock = (value) => {
@@ -50,3 +74,37 @@ export const formatAge = (timestamp, now = Date.now()) => {
   const hours = Math.round(minutes / 60);
   return `${hours} h ago`;
 };
+
+const formatTickValue = (value) => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const abs = Math.abs(value);
+    return value.toFixed(abs >= 100 ? 0 : abs >= 10 ? 1 : 2);
+  }
+  if (typeof value === "string" && value.includes("T") && !Number.isNaN(Date.parse(value))) return formatClock(value);
+  return String(value ?? "");
+};
+
+// Recharts tick renderer: white bold number on a deep-sea-blue pill, readable on the white canvas.
+export function PillTick(props) {
+  const { x, y, payload, textAnchor = "middle", verticalAnchor, tickFormatter, fontSize = 10 } = props;
+  if (payload == null || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const raw = tickFormatter ? tickFormatter(payload.value, payload.index) : payload.value;
+  const text = formatTickValue(raw);
+  const width = Math.max(18, text.length * fontSize * 0.62 + 10);
+  const height = fontSize + 7;
+  const left = textAnchor === "end" ? -width : textAnchor === "start" ? 0 : -width / 2;
+  const offsetY = verticalAnchor === "start" ? height / 2 + 2 : verticalAnchor === "end" ? -(height / 2 + 2) : 0;
+  return createElement(
+    "g",
+    { transform: `translate(${x},${y + offsetY})` },
+    createElement("rect", { x: left, y: -height / 2, width, height, rx: 4, fill: SEA.blue }),
+    createElement(
+      "text",
+      { x: left + width / 2, y: 0, textAnchor: "middle", dominantBaseline: "central", fill: "#FFFFFF", fontSize, fontWeight: 700, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+      text
+    )
+  );
+}
+
+// Pass as tick={AXIS_TICK} to get pill ticks. If spread as an object it falls back to bold deep-sea-blue text.
+export const AXIS_TICK = Object.assign((props) => createElement(PillTick, props), { fontSize: 10, fill: SEA.abyss, fontWeight: 700 });
