@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+import db from "@/lib/db";
 
 import { useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,20 +21,24 @@ import KickDetectionEngine from "@/components/monitor/KickDetectionEngine";
 import SetpointsPanel from "@/components/monitor/SetpointsPanel";
 import MultiTagChart from "@/components/monitor/MultiTagChart";
 import { useLiveData } from "@/lib/LiveDataContext";
+import { SEA, GRID_STROKE, AXIS_STROKE, TOOLTIP_STYLE, VALUE_PILL_STYLE, PillTick, formatClock } from "@/lib/chartTheme";
 
 import { Link } from "react-router-dom";
+
+// Sea-blue line colours keyed by the role each trend plays.
+const TREND_COLORS = { primary: SEA.abyss, secondary: SEA.mid, accent: SEA.blue, teal: "#0E7490" };
 
 // ─── Chart tooltip ───────────────────────────────────────────────────
 const ChartTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-card border border-border rounded-lg p-2 shadow-xl text-[11px]">
-      <p className="text-muted-foreground mb-1 font-mono">{label}</p>
+    <div style={TOOLTIP_STYLE} className="p-2">
+      <p className="mb-1 text-xs font-semibold" style={{ color: SEA.blue }}>{formatClock(label)}</p>
       {payload.map((e, i) => (
-        <div key={i} className="flex items-center gap-1.5">
+        <div key={i} className="flex items-center gap-1.5 py-0.5">
           <div className="w-2 h-2 rounded-full" style={{ background: e.color }} />
-          <span className="text-muted-foreground">{e.name}:</span>
-          <span className="font-mono font-bold text-foreground">{Number(e.value).toFixed(2)}</span>
+          <span className="text-xs" style={{ color: SEA.abyss }}>{e.name}</span>
+          <span className="ml-auto" style={VALUE_PILL_STYLE}>{Number(e.value).toFixed(2)}</span>
         </div>
       ))}
     </div>
@@ -99,24 +103,23 @@ function LiveGauge({ label, value, unit, min, max, warn, crit, dec = 1, tooltip 
 }
 
 // ─── Trend chart ─────────────────────────────────────────────────────
-function TrendChart({ data, dataKey, color, label, unit, warnLine }) {
+function TrendChart({ data, dataKey, color = TREND_COLORS.primary, label, unit, warnLine }) {
   const latest = data[data.length - 1]?.[dataKey];
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold text-foreground uppercase tracking-wider">{label}</span>
-        <span className="text-sm font-mono font-bold text-foreground">
-          {latest != null ? Number(latest).toFixed(2) : "—"}
-          <span className="text-muted-foreground font-normal text-xs ml-1">{unit}</span>
+    <div className="rounded-xl border bg-white p-4" style={{ borderColor: SEA.pale }}>
+      <div className="flex items-center justify-between mb-3 gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider" style={{ color: SEA.abyss }}>{label}</span>
+        <span style={VALUE_PILL_STYLE}>
+          {latest != null ? Number(latest).toFixed(2) : "—"} {unit}
         </span>
       </div>
-      <ResponsiveContainer width="100%" height={120}>
-        <LineChart data={data}>
-          <CartesianGrid strokeDasharray="2 6" stroke="hsl(222,30%,11%)" />
+      <ResponsiveContainer width="100%" height={130}>
+        <LineChart data={data} style={{ background: "#FFFFFF" }}>
+          <CartesianGrid strokeDasharray="3 5" stroke={GRID_STROKE} />
           <XAxis dataKey="time" hide />
-          <YAxis tick={{ fontSize: 9, fill: "hsl(215,20%,45%)" }} tickLine={false} axisLine={false} width={34} />
-          <Tooltip content={<ChartTooltip />} />
-          {warnLine && <ReferenceLine y={warnLine} stroke="hsl(0,84%,60%)" strokeDasharray="4 2" strokeWidth={1} />}
+          <YAxis tick={<PillTick />} stroke={AXIS_STROKE} tickLine={false} axisLine={{ stroke: AXIS_STROKE }} width={56} domain={["auto", "auto"]} />
+          <Tooltip content={<ChartTooltip />} cursor={{ stroke: SEA.light }} />
+          {warnLine && <ReferenceLine y={warnLine} stroke="#DC2626" strokeDasharray="4 2" strokeWidth={1} />}
           <Line type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} dot={false} name={label} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
@@ -233,7 +236,7 @@ export default function RealTimeMonitor() {
   return (
     <div className="space-y-5">
 
-      {/* ── Page Header ──────────────────────────────────── */}
+      {/* ── Page Header ──────────────────────────────────────────────── */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground tracking-tight">Live Monitor</h1>
@@ -307,7 +310,7 @@ export default function RealTimeMonitor() {
         />
       )}
 
-      {/* ── Multi-tag live chart (mirrors source plot) ─────── */}
+      {/* ── Live time and depth graphs ─────── */}
       {isConnected && (
         <MultiTagChart dataHistory={dataHistory} />
       )}
@@ -378,7 +381,7 @@ export default function RealTimeMonitor() {
         </div>
       )}
 
-      {/* ── LIVE DATA SECTIONS ────────────────────────────── */}
+      {/* ── LIVE DATA SECTIONS ───────────────────────────── */}
       {isLive && liveData && (
         <>
           <SetpointsPanel />
@@ -513,9 +516,9 @@ export default function RealTimeMonitor() {
                   />
                   {dataHistory.length > 3 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      <TrendChart data={dataHistory} dataKey="flowIn" label="Flow In" unit="GPM" color="hsl(160,84%,44%)" />
-                      <TrendChart data={dataHistory} dataKey="flowOut" label="Flow Out" unit="GPM" color="hsl(0,84%,60%)" />
-                      <TrendChart data={dataHistory} dataKey="flowDelta" label="Flow Δ (Kick Indicator)" unit="GPM" color="hsl(38,92%,55%)" warnLine={8} />
+                      <TrendChart data={dataHistory} dataKey="flowIn" label="Flow In" unit="L/min" color={TREND_COLORS.primary} />
+                      <TrendChart data={dataHistory} dataKey="flowOut" label="Flow Out" unit="L/min" color={TREND_COLORS.secondary} />
+                      <TrendChart data={dataHistory} dataKey="flowDelta" label="Flow Δ (Kick Indicator)" unit="L/min" color={TREND_COLORS.accent} warnLine={30} />
                     </div>
                   ) : (
                     <div className="text-center py-8 text-muted-foreground text-sm">
@@ -534,22 +537,22 @@ export default function RealTimeMonitor() {
                   />
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 gap-y-0">
                     {[
-                      { label: "Flow In", value: p.flowIn, unit: "GPM" },
-                      { label: "Flow Out", value: p.flowOut, unit: "GPM", warn: p.flowOut > (p.flowIn || 0) + 8 },
-                      { label: "Flow Δ", value: p.flowDelta, unit: "GPM", warn: (p.flowDelta || 0) > 8 },
-                      { label: "SPP", value: p.spp, unit: "PSI" },
-                      { label: "ROP", value: p.rop, unit: "ft/hr" },
-                      { label: "ECD", value: p.ecd, unit: "ppg", warn: (p.ecd || 0) > 14.5 },
-                      { label: "WOB", value: p.wob, unit: "klbs" },
+                      { label: "Flow In", value: p.flowIn, unit: "L/min" },
+                      { label: "Flow Out", value: p.flowOut, unit: "L/min", warn: p.flowOut > (p.flowIn || 0) + 30 },
+                      { label: "Flow Δ", value: p.flowDelta, unit: "L/min", warn: (p.flowDelta || 0) > 30 },
+                      { label: "SPP", value: p.spp, unit: "bar" },
+                      { label: "ROP", value: p.rop, unit: "m/h" },
+                      { label: "ECD", value: p.ecd, unit: "SG", warn: (p.ecd || 0) > 1.70 },
+                      { label: "WOB", value: p.wob, unit: "kN" },
                       { label: "RPM", value: p.rpm, unit: "rpm" },
-                      { label: "Torque", value: p.torque, unit: "kft-lb", warn: (p.torque || 0) > 18 },
-                      { label: "Total Gas", value: p.gas, unit: "units", warn: (p.gas || 0) > 150 },
-                      { label: "Pit Volume", value: p.pitVol, unit: "bbl", warn: (p.pitVol || 0) > 325 },
-                      { label: "Hook Load", value: p.hookLoad, unit: "klbs" },
-                      { label: "Bit Depth", value: p.bitDepth, unit: "ft" },
-                      { label: "Hole Depth", value: p.holeDepth, unit: "ft" },
-                      { label: "Mud Wt In", value: p.mudWeightIn, unit: "ppg" },
-                      { label: "Mud Wt Out", value: p.mudWeightOut, unit: "ppg" },
+                      { label: "Torque", value: p.torque, unit: "kNm", warn: (p.torque || 0) > 35 },
+                      { label: "Gas Flow Out", value: p.gas, unit: "L/min", warn: (p.gas || 0) > 150 },
+                      { label: "Pit Volume", value: p.pitVol, unit: "m³" },
+                      { label: "Hook Load", value: p.hookLoad, unit: "kN" },
+                      { label: "Bit Depth", value: p.bitDepth, unit: "m" },
+                      { label: "Hole Depth", value: p.holeDepth, unit: "m" },
+                      { label: "Mud Density In", value: p.mudDensityIn, unit: "SG" },
+                      { label: "Mud Density Out", value: p.mudDensityOut, unit: "SG" },
                     ].map((row, i) => (
                       <div key={i} className={cn(
                         "flex justify-between items-center py-1.5 border-b border-border/20 last:border-0",
@@ -571,7 +574,7 @@ export default function RealTimeMonitor() {
               </div>
             )}
 
-            {/* ── ALL GAUGES TAB ────────────────────────────── */}
+            {/* ── ALL GAUGES TAB ───────────────────────────── */}
             {activeView === "gauges" && (
               <div className="space-y-3">
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-start gap-2">
@@ -600,21 +603,21 @@ export default function RealTimeMonitor() {
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-start gap-2">
                   <Info className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-muted-foreground">
-                    Each chart shows the last {dataHistory.length} seconds of data. The dashed red line is the warning threshold.
+                    Each chart shows the last {dataHistory.length} samples. The dashed red line is the warning threshold.
                     A sudden spike or steady rise toward the red line is a warning sign.
                   </p>
                 </div>
                 {dataHistory.length > 3 ? (
                   <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
-                    <TrendChart data={dataHistory} dataKey="flowIn" label="Flow In" unit="GPM" color="hsl(160,84%,44%)" />
-                    <TrendChart data={dataHistory} dataKey="flowOut" label="Flow Out" unit="GPM" color="hsl(0,84%,60%)" />
-                    <TrendChart data={dataHistory} dataKey="flowDelta" label="Flow Δ — Kick Indicator" unit="GPM" color="hsl(38,92%,55%)" warnLine={8} />
-                    <TrendChart data={dataHistory} dataKey="spp" label="Standpipe Pressure" unit="PSI" color="hsl(210,100%,56%)" warnLine={4000} />
-                    <TrendChart data={dataHistory} dataKey="pitVol" label="Pit Volume" unit="bbl" color="hsl(38,92%,55%)" warnLine={325} />
-                    <TrendChart data={dataHistory} dataKey="gas" label="Total Gas" unit="units" color="hsl(280,65%,60%)" warnLine={150} />
-                    <TrendChart data={dataHistory} dataKey="rop" label="Rate of Penetration" unit="ft/hr" color="hsl(210,100%,56%)" />
-                    <TrendChart data={dataHistory} dataKey="ecd" label="ECD" unit="ppg" color="hsl(160,84%,44%)" warnLine={14.5} />
-                    <TrendChart data={dataHistory} dataKey="torque" label="Torque" unit="kft-lb" color="hsl(38,92%,55%)" warnLine={18} />
+                    <TrendChart data={dataHistory} dataKey="flowIn" label="Flow In" unit="L/min" color={TREND_COLORS.primary} />
+                    <TrendChart data={dataHistory} dataKey="flowOut" label="Flow Out" unit="L/min" color={TREND_COLORS.secondary} />
+                    <TrendChart data={dataHistory} dataKey="flowDelta" label="Flow Δ — Kick Indicator" unit="L/min" color={TREND_COLORS.accent} warnLine={30} />
+                    <TrendChart data={dataHistory} dataKey="spp" label="Standpipe Pressure" unit="bar" color={TREND_COLORS.primary} warnLine={280} />
+                    <TrendChart data={dataHistory} dataKey="pitVol" label="Pit Volume" unit="m³" color={TREND_COLORS.teal} />
+                    <TrendChart data={dataHistory} dataKey="gas" label="Gas Flow Out" unit="L/min" color={TREND_COLORS.secondary} warnLine={150} />
+                    <TrendChart data={dataHistory} dataKey="rop" label="Rate of Penetration" unit="m/h" color={TREND_COLORS.accent} />
+                    <TrendChart data={dataHistory} dataKey="ecd" label="ECD" unit="SG" color={TREND_COLORS.primary} warnLine={1.70} />
+                    <TrendChart data={dataHistory} dataKey="torque" label="Torque" unit="kNm" color={TREND_COLORS.teal} warnLine={35} />
                   </div>
                 ) : (
                   <div className="text-center py-12 text-muted-foreground text-sm">
@@ -628,7 +631,7 @@ export default function RealTimeMonitor() {
 
           {/* Live status footer */}
           <div className="flex items-center justify-between text-[10px] text-muted-foreground px-1">
-            <span>Source: {connection?.sourceName} • Polling every 1 second</span>
+            <span>Source: {connection?.sourceName} • Polling every 3 seconds</span>
             <span className="font-mono">Last update: {liveData?.time}</span>
           </div>
         </>
