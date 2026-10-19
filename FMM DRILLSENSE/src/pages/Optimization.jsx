@@ -1,16 +1,159 @@
 import { useEffect, useMemo, useState } from "react";
-import NoConnectionGate from "@/components/NoConnectionGate";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Zap, CheckCircle, XCircle, Clock, ThumbsUp, ThumbsDown, Shield, RefreshCw } from "lucide-react";
+import { Gauge, CheckCircle, Clock, ThumbsUp, ThumbsDown, Shield, RefreshCw, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { useLiveData } from "@/lib/LiveDataContext";
+import PageHeader from "@/components/layout/PageHeader";
 import db from "@/lib/db";
 
 const typeConfig={rop_optimization:{label:"ROP Optimization"},mud_weight_adjustment:{label:"Mud Weight / ECD"},hydraulics_optimization:{label:"Hydraulics"},torque_management:{label:"Torque Management"},choke_control:{label:"Choke / Pressure"}};
-const statusConfig={pending:{icon:Clock,label:"Pending",color:"bg-warning/10 text-warning border-warning/20"},approved:{icon:ThumbsUp,label:"Approved",color:"bg-success/10 text-success border-success/20"},applied:{icon:CheckCircle,label:"Applied",color:"bg-primary/10 text-primary border-primary/20"},rejected:{icon:ThumbsDown,label:"Rejected",color:"bg-critical/10 text-critical border-critical/20"}};
-const riskColors={low:"bg-success/10 text-success",moderate:"bg-warning/10 text-warning",high:"bg-critical/10 text-critical"};
+const statusConfig={pending:{icon:Clock,label:"Pending review",color:"border-warning/30 bg-warning/5 text-warning"},approved:{icon:ThumbsUp,label:"Approved by engineer",color:"border-success/30 bg-success/5 text-success"},applied:{icon:CheckCircle,label:"Applied",color:"border-border bg-secondary text-foreground"},rejected:{icon:ThumbsDown,label:"Rejected",color:"border-critical/30 bg-critical/5 text-critical"}};
+const riskColors={low:"border-success/30 text-success",moderate:"border-warning/30 text-warning",high:"border-critical/30 text-critical"};
+
+// Recommendation rules are unchanged: thresholds and wording are engineering logic, not presentation.
 function buildRecommendations(p,wellName,existing){if(!p)return[];const out=[];const have=new Set(existing.filter(x=>x.status==="pending").map(x=>x.signature));const add=(signature,rec)=>{if(!have.has(signature))out.push({signature,well_name:wellName||"Active Well",status:"pending",created_date:new Date().toISOString(),ai_confidence:null,risk_assessment:"low",...rec});};if(p.ecd!=null&&p.ecd>1.7)add("ecd_high",{type:"mud_weight_adjustment",recommendation:"ECD is elevated; verify the operating window and review flow rate with the drilling engineer.",current_value:`${p.ecd.toFixed(2)} SG`,recommended_value:"Review against approved fracture margin",expected_improvement:"Reduce loss risk",risk_assessment:p.ecd>1.85?"high":"moderate"});if(p.rop!=null&&p.wob!=null&&p.rop<8&&p.wob>150)add("rop_low",{type:"rop_optimization",recommendation:"ROP is low at high WOB; review bit condition and drilling parameters before changing setpoints.",current_value:`ROP ${p.rop.toFixed(1)} m/h @ WOB ${p.wob.toFixed(0)} kN`,recommended_value:"Engineering review required",expected_improvement:"Potential ROP recovery",risk_assessment:"moderate"});if(p.torque!=null&&p.torque>35)add("torque_high",{type:"torque_management",recommendation:"Surface torque is elevated; review torque/drag trend and hole-cleaning indicators.",current_value:`${p.torque.toFixed(1)} kNm`,recommended_value:"Review against well baseline",expected_improvement:"Lower dysfunction risk",risk_assessment:p.torque>45?"high":"moderate"});return out;}
-export default function Optimization(){const[tab,setTab]=useState("pending");const[items,setItems]=useState([]);const[loading,setLoading]=useState(true);const{liveData,hiRateTick,connection,isLive}=useLiveData();const p=hiRateTick||liveData;const reload=()=>db.entities.DrillingOptimization.list("-created_date",200).then(setItems).catch(e=>{console.error(e);setItems([])}).finally(()=>setLoading(false));useEffect(()=>{reload();},[]);useEffect(()=>{if(!isLive||!p)return;const fresh=buildRecommendations(p,connection?.wellName||connection?.sourceName,items);if(!fresh.length)return;Promise.all(fresh.map(x=>db.entities.DrillingOptimization.create(x))).then(reload).catch(e=>console.error("Could not persist recommendation",e));},[p?.time,isLive]);const update=async(id,patch)=>{try{await db.entities.DrillingOptimization.update(id,patch);await reload();}catch(e){console.error(e);}};const visible=useMemo(()=>tab==="all"?items:items.filter(i=>i.status===tab),[items,tab]);return <NoConnectionGate><div className="space-y-6"><div className="flex items-start justify-between flex-wrap gap-3"><div><h1 className="text-2xl font-bold text-foreground tracking-tight">Drilling Optimization</h1><p className="text-sm text-muted-foreground mt-1">Evidence-linked recommendations are stored in Supabase. Approval records intent; Applied records execution, not proof of success.</p></div><Button size="sm" variant="outline" className="gap-1.5" onClick={reload}><RefreshCw className="w-3.5 h-3.5"/>Refresh</Button></div><Tabs value={tab} onValueChange={setTab}><TabsList className="bg-secondary"><TabsTrigger value="pending">Pending</TabsTrigger><TabsTrigger value="approved">Approved</TabsTrigger><TabsTrigger value="applied">Applied</TabsTrigger><TabsTrigger value="rejected">Rejected</TabsTrigger><TabsTrigger value="all">All</TabsTrigger></TabsList></Tabs>{loading?<p className="text-sm text-muted-foreground">Loading recommendations...</p>:<div className="space-y-3">{visible.length===0?<div className="text-center py-16"><Zap className="w-10 h-10 mx-auto mb-3 text-muted-foreground/40"/><p className="text-sm text-muted-foreground">{isLive?"No persisted recommendations yet.":"Connect a live data source to generate reviewable recommendations."}</p></div>:visible.map(opt=>{const type=typeConfig[opt.type]||{label:opt.type};const status=statusConfig[opt.status]||statusConfig.pending;const Icon=status.icon;return <div key={opt.id} className="rounded-xl border border-border bg-card p-5"><div className="flex items-start gap-4"><div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center"><Zap className="w-5 h-5 text-primary"/></div><div className="flex-1"><div className="flex items-start justify-between gap-3"><div><h3 className="text-sm font-semibold text-foreground">{opt.recommendation}</h3><div className="flex items-center gap-2 mt-1 flex-wrap"><span className="text-xs text-primary">{type.label}</span><span className="text-xs text-muted-foreground">• {opt.well_name||"Unknown well"}</span><span className="text-xs text-muted-foreground">• {opt.created_date?format(new Date(opt.created_date),"MMM d, HH:mm:ss"):""}</span></div></div><Badge variant="outline" className={cn("text-[10px] flex items-center gap-1",status.color)}><Icon className="w-3 h-3"/>{status.label}</Badge></div><div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-4">{opt.current_value&&<div className="p-2.5 rounded-lg bg-secondary/50"><span className="text-[10px] text-muted-foreground uppercase">Current</span><p className="text-xs font-mono mt-0.5">{opt.current_value}</p></div>}{opt.recommended_value&&<div className="p-2.5 rounded-lg bg-primary/5 border border-primary/10"><span className="text-[10px] text-primary uppercase">Recommended</span><p className="text-xs font-mono mt-0.5">{opt.recommended_value}</p></div>}{opt.expected_improvement&&<div className="p-2.5 rounded-lg bg-success/5"><span className="text-[10px] text-success uppercase">Expected</span><p className="text-xs font-mono mt-0.5">{opt.expected_improvement}</p></div>}</div><div className="flex items-center gap-3 mt-3"><span className="text-xs font-mono text-muted-foreground">Confidence: {opt.ai_confidence==null?"unvalidated":`${opt.ai_confidence}%`}</span><Badge variant="secondary" className={cn("text-[10px]",riskColors[opt.risk_assessment])}><Shield className="w-3 h-3 mr-1"/>{opt.risk_assessment||"unknown"} risk</Badge></div>{opt.status==="pending"&&<div className="flex gap-2 mt-4"><Button size="sm" className="h-7 text-xs" onClick={()=>update(opt.id,{status:"approved"})}><ThumbsUp className="w-3 h-3 mr-1"/>Approve</Button><Button size="sm" variant="outline" className="h-7 text-xs text-critical" onClick={()=>update(opt.id,{status:"rejected"})}><ThumbsDown className="w-3 h-3 mr-1"/>Reject</Button></div>}{opt.status==="approved"&&<Button size="sm" className="h-7 text-xs mt-4" onClick={()=>update(opt.id,{status:"applied"})}><CheckCircle className="w-3 h-3 mr-1"/>Mark Applied</Button>}</div></div></div>})}</div>}</div></NoConnectionGate>}
+
+export default function Optimization() {
+  const [tab, setTab] = useState("pending");
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [updateError, setUpdateError] = useState(null);
+  const { liveData, hiRateTick, connection, isLive } = useLiveData();
+  const p = hiRateTick || liveData;
+
+  const reload = () =>
+    db.entities.DrillingOptimization.list("-created_date", 200)
+      .then((rows) => { setItems(rows); setLoadError(null); })
+      .catch((e) => { console.error(e); setItems([]); setLoadError(e.message || "Recommendations could not be loaded"); })
+      .finally(() => setLoading(false));
+
+  useEffect(() => { reload(); }, []);
+
+  useEffect(() => {
+    if (!isLive || !p) return;
+    const fresh = buildRecommendations(p, connection?.wellName || connection?.sourceName, items);
+    if (!fresh.length) return;
+    Promise.all(fresh.map((x) => db.entities.DrillingOptimization.create(x))).then(reload).catch((e) => console.error("Could not persist recommendation", e));
+  }, [p?.time, isLive]);
+
+  const update = async (id, patch) => {
+    try {
+      setUpdateError(null);
+      await db.entities.DrillingOptimization.update(id, patch);
+      await reload();
+    } catch (e) {
+      console.error(e);
+      setUpdateError(e.message || "The recommendation could not be updated");
+    }
+  };
+
+  const visible = useMemo(() => (tab === "all" ? items : items.filter((i) => i.status === tab)), [items, tab]);
+  const counts = useMemo(() => items.reduce((acc, item) => ({ ...acc, [item.status]: (acc[item.status] || 0) + 1 }), {}), [items]);
+
+  return (
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
+      <PageHeader
+        title="Optimization"
+        description="Rule-based recommendations generated from live measurements and stored for review. A recommendation is not a decision: approval records engineer intent, and Applied records execution, not proof of success."
+        actions={<Button size="sm" variant="outline" onClick={() => { setLoading(true); reload(); }}><RefreshCw className="h-3.5 w-3.5" />Refresh</Button>}
+      />
+
+      {!isLive && (
+        <div className="flex items-start gap-3 rounded-md border border-border bg-secondary px-4 py-3 text-sm text-foreground">
+          <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-500" aria-hidden="true" />
+          <p>No live measurements are being received, so no new recommendations are generated. Stored recommendations remain available for review below.</p>
+        </div>
+      )}
+
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="pending">Pending{counts.pending ? ` (${counts.pending})` : ""}</TabsTrigger>
+          <TabsTrigger value="approved">Approved{counts.approved ? ` (${counts.approved})` : ""}</TabsTrigger>
+          <TabsTrigger value="applied">Applied{counts.applied ? ` (${counts.applied})` : ""}</TabsTrigger>
+          <TabsTrigger value="rejected">Rejected{counts.rejected ? ` (${counts.rejected})` : ""}</TabsTrigger>
+          <TabsTrigger value="all">All</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {updateError && <div role="alert" className="rounded-md border border-critical/30 bg-critical/5 px-4 py-3 text-sm text-critical">{updateError}</div>}
+
+      {loading ? (
+        <div className="rounded-lg border border-border bg-card py-16 text-center text-sm text-muted-foreground">Loading recommendations…</div>
+      ) : loadError ? (
+        <div role="alert" className="rounded-lg border border-critical/30 bg-critical/5 py-16 text-center text-sm text-critical">{loadError}</div>
+      ) : visible.length === 0 ? (
+        <div className="rounded-lg border border-border bg-card py-16 text-center">
+          <Gauge className="mx-auto mb-3 h-6 w-6 text-gray-400" aria-hidden="true" />
+          <p className="text-sm font-medium text-foreground">No recommendations in this view</p>
+          <p className="mt-1 text-sm text-muted-foreground">{isLive ? "Recommendations appear when live measurements cross the review rules." : "Connect a live data source to generate reviewable recommendations."}</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {visible.map((opt) => {
+            const type = typeConfig[opt.type] || { label: opt.type || "Recommendation" };
+            const status = statusConfig[opt.status] || statusConfig.pending;
+            const Icon = status.icon;
+            return (
+              <article key={opt.id} className="rounded-lg border border-border bg-card p-4 sm:p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Recommendation · {type.label}</p>
+                    <h3 className="mt-1 text-sm font-semibold text-foreground">{opt.recommendation}</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {opt.well_name || "Unknown well"}
+                      {opt.created_date ? ` · ${format(new Date(opt.created_date), "MMM d, HH:mm:ss")}` : ""}
+                    </p>
+                  </div>
+                  <span className={cn("inline-flex flex-shrink-0 items-center gap-1 self-start rounded-md border px-2 py-0.5 text-xs font-medium", status.color)}>
+                    <Icon className="h-3 w-3" aria-hidden="true" />{status.label}
+                  </span>
+                </div>
+
+                <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {opt.current_value && (
+                    <div className="rounded-md border border-border bg-white px-3 py-2">
+                      <dt className="text-xs text-muted-foreground">Measured value</dt>
+                      <dd className="mt-0.5 font-mono text-sm font-medium text-foreground">{opt.current_value}</dd>
+                    </div>
+                  )}
+                  {opt.recommended_value && (
+                    <div className="rounded-md border border-dashed border-gray-300 px-3 py-2">
+                      <dt className="text-xs text-muted-foreground">Suggested target</dt>
+                      <dd className="mt-0.5 font-mono text-sm text-foreground">{opt.recommended_value}</dd>
+                    </div>
+                  )}
+                  {opt.expected_improvement && (
+                    <div className="rounded-md border border-dashed border-gray-300 px-3 py-2">
+                      <dt className="text-xs text-muted-foreground">Expected effect (unverified)</dt>
+                      <dd className="mt-0.5 text-sm text-foreground">{opt.expected_improvement}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <span className="text-xs text-muted-foreground">Confidence: <span className="font-mono text-foreground">{opt.ai_confidence == null ? "unvalidated" : `${opt.ai_confidence}%`}</span></span>
+                  <span className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium capitalize", riskColors[opt.risk_assessment] || "border-border text-foreground")}>
+                    <Shield className="h-3 w-3" aria-hidden="true" />{opt.risk_assessment || "unknown"} risk
+                  </span>
+                </div>
+
+                {opt.status === "pending" && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => update(opt.id, { status: "approved" })}><ThumbsUp className="h-3.5 w-3.5" />Approve</Button>
+                    <Button size="sm" variant="outline" className="text-critical" onClick={() => update(opt.id, { status: "rejected" })}><ThumbsDown className="h-3.5 w-3.5" />Reject</Button>
+                  </div>
+                )}
+                {opt.status === "approved" && (
+                  <Button size="sm" variant="outline" className="mt-4" onClick={() => update(opt.id, { status: "applied" })}><CheckCircle className="h-3.5 w-3.5" />Mark applied</Button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

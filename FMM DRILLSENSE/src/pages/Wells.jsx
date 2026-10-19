@@ -1,44 +1,30 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
-import { useState } from "react";
+import db from "@/lib/db";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Plus, Search, MoreVertical, Pencil, Trash2, Drill, MapPin } from "lucide-react";
+import { Plus, Search, MoreVertical, Pencil, Trash2, Drill } from "lucide-react";
 import { cn } from "@/lib/utils";
 import WellForm from "@/components/wells/WellForm";
+import PageHeader from "@/components/layout/PageHeader";
+import { WELL_STATUS, RISK_STYLE } from "@/lib/operationalStatus";
 
-const statusColors = {
-  drilling: "bg-success/20 text-success",
-  tripping: "bg-primary/20 text-primary",
-  casing: "bg-accent/20 text-accent",
-  cementing: "bg-chart-4/20 text-chart-4",
-  completed: "bg-muted text-muted-foreground",
-  suspended: "bg-warning/20 text-warning",
-  abandoned: "bg-critical/20 text-critical",
-};
-
-const riskColors = {
-  low: "text-success",
-  moderate: "text-warning",
-  high: "text-critical",
-  critical: "text-critical font-bold",
-};
+const toNumber = (value) => (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
 
 export default function Wells() {
   const [showForm, setShowForm] = useState(false);
   const [editingWell, setEditingWell] = useState(null);
   const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const highlightedId = searchParams.get("id");
   const queryClient = useQueryClient();
 
-  const { data: wells = [], isLoading } = useQuery({
+  const { data: wells = [], isLoading, isError, error } = useQuery({
     queryKey: ["wells"],
     queryFn: () => db.entities.Well.list("-created_date", 100),
-    initialData: [],
   });
 
   const createMutation = useMutation({
@@ -56,31 +42,40 @@ export default function Wells() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["wells"] }),
   });
 
-  const filteredWells = wells.filter(w =>
-    w.name?.toLowerCase().includes(search.toLowerCase()) ||
-    w.field?.toLowerCase().includes(search.toLowerCase()) ||
-    w.operator?.toLowerCase().includes(search.toLowerCase())
+  useEffect(() => {
+    if (!highlightedId || isLoading) return;
+    document.getElementById(`well-${highlightedId}`)?.scrollIntoView({ block: "center" });
+  }, [highlightedId, isLoading]);
+
+  const term = search.toLowerCase();
+  const filteredWells = wells.filter((w) =>
+    w.name?.toLowerCase().includes(term) ||
+    w.field?.toLowerCase().includes(term) ||
+    w.operator?.toLowerCase().includes(term)
   );
 
   const handleSubmit = (data) => {
-    if (editingWell) {
-      updateMutation.mutate({ id: editingWell.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
+    if (editingWell) updateMutation.mutate({ id: editingWell.id, data });
+    else createMutation.mutate(data);
   };
 
+  const confirmDelete = (well) => {
+    if (window.confirm(`Delete well "${well.name}"? This removes the well record for your organization.`)) deleteMutation.mutate(well.id);
+  };
+
+  const mutationError = createMutation.error || updateMutation.error || deleteMutation.error;
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">Wells</h1>
-          <p className="text-sm text-muted-foreground mt-1">Manage and monitor all wells</p>
-        </div>
-        <Button onClick={() => { setEditingWell(null); setShowForm(true); }}>
-          <Plus className="w-4 h-4 mr-2" /> Add Well
-        </Button>
-      </div>
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
+      <PageHeader
+        title="Wells"
+        description="Well records for your organization: status, depth, mud weight and assessed risk."
+        actions={
+          <Button onClick={() => { setEditingWell(null); setShowForm(true); }}>
+            <Plus className="h-4 w-4" /> Add well
+          </Button>
+        }
+      />
 
       {showForm && (
         <WellForm
@@ -90,86 +85,103 @@ export default function Wells() {
         />
       )}
 
-      {/* Search */}
-      <div className="relative w-72">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Search wells..." className="pl-9 bg-secondary/50" value={search} onChange={e => setSearch(e.target.value)} />
+      {mutationError && (
+        <div role="alert" className="rounded-md border border-critical/30 bg-critical/5 px-4 py-3 text-sm text-critical">
+          {mutationError.message || "The change could not be saved."}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input aria-label="Search wells" placeholder="Search by name, field or operator" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        {!isLoading && !isError && <p className="text-sm text-muted-foreground">{filteredWells.length} of {wells.length} wells</p>}
       </div>
 
-      {/* Table */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-xs">Well Name</TableHead>
-              <TableHead className="text-xs">Field</TableHead>
-              <TableHead className="text-xs">Status</TableHead>
-              <TableHead className="text-xs">Depth</TableHead>
-              <TableHead className="text-xs">Mud Wt</TableHead>
-              <TableHead className="text-xs">Risk</TableHead>
-              <TableHead className="text-xs w-10"></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-12 text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : filteredWells.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center py-12">
-                  <Drill className="w-8 h-8 mx-auto mb-2 text-muted-foreground/40" />
-                  <p className="text-sm text-muted-foreground">No wells found</p>
-                </TableCell>
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="overflow-x-auto">
+          <Table className="min-w-[760px]">
+            <TableHeader>
+              <TableRow className="bg-secondary hover:bg-secondary">
+                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Well</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Field</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Status</TableHead>
+                <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">Current / target depth</TableHead>
+                <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">Mud weight</TableHead>
+                <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Risk</TableHead>
+                <TableHead className="w-12"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
-            ) : (
-              filteredWells.map(well => (
-                <TableRow key={well.id} className="hover:bg-muted/30 transition-colors">
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Drill className="w-4 h-4 text-primary/60" />
-                      <div>
-                        <span className="text-sm font-medium text-foreground">{well.name}</span>
-                        {well.rig_name && <p className="text-[11px] text-muted-foreground">{well.rig_name}</p>}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-muted-foreground" />
-                      <span className="text-sm">{well.field}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={cn("text-[10px]", statusColors[well.status])}>{well.status}</Badge>
-                  </TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {well.current_depth_ft?.toLocaleString() || "—"} / {well.target_depth_ft?.toLocaleString() || "—"} ft
-                  </TableCell>
-                  <TableCell className="font-mono text-sm">{well.mud_weight_ppg || "—"} ppg</TableCell>
-                  <TableCell>
-                    <span className={cn("text-xs font-medium capitalize", riskColors[well.risk_level] || "text-muted-foreground")}>
-                      {well.risk_level || "low"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4" /></Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => { setEditingWell(well); setShowForm(true); }}>
-                          <Pencil className="w-4 h-4 mr-2" /> Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-critical" onClick={() => deleteMutation.mutate(well.id)}>
-                          <Trash2 className="w-4 h-4 mr-2" /> Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow><TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">Loading wells…</TableCell></TableRow>
+              ) : isError ? (
+                <TableRow><TableCell colSpan={7} className="py-12 text-center text-sm text-critical">Wells could not be loaded: {error?.message || "unknown error"}</TableCell></TableRow>
+              ) : filteredWells.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-12 text-center">
+                    <Drill className="mx-auto mb-2 h-6 w-6 text-gray-400" aria-hidden="true" />
+                    <p className="text-sm font-medium text-foreground">{wells.length ? "No wells match your search" : "No wells on record"}</p>
+                    {!wells.length && <p className="mt-1 text-sm text-muted-foreground">Use “Add well” to create the first record.</p>}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : (
+                filteredWells.map((well) => {
+                  const status = WELL_STATUS[well.status] || { label: well.status || "Unknown", dot: "bg-gray-400" };
+                  const current = toNumber(well.current_depth_ft);
+                  const target = toNumber(well.target_depth_ft);
+                  const mudWeight = toNumber(well.mud_weight_ppg);
+                  return (
+                    <TableRow key={well.id} id={`well-${well.id}`} className={cn(highlightedId === String(well.id) && "bg-accent hover:bg-accent")}>
+                      <TableCell>
+                        <p className="text-sm font-medium text-foreground">{well.name}</p>
+                        {(well.rig_name || well.operator) && <p className="text-xs text-muted-foreground">{[well.rig_name, well.operator].filter(Boolean).join(" · ")}</p>}
+                      </TableCell>
+                      <TableCell className="text-sm text-foreground">{well.field || <span className="text-muted-foreground">—</span>}</TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
+                          <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} aria-hidden="true" /> {status.label}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-sm">
+                        {current != null ? current.toLocaleString() : <span className="text-muted-foreground">—</span>}
+                        <span className="text-muted-foreground"> / </span>
+                        {target != null ? target.toLocaleString() : <span className="text-muted-foreground">—</span>}
+                        <span className="ml-1 text-xs text-muted-foreground">ft</span>
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-sm">
+                        {mudWeight != null ? <>{mudWeight}<span className="ml-1 text-xs text-muted-foreground">ppg</span></> : <span className="text-muted-foreground">Not set</span>}
+                      </TableCell>
+                      <TableCell>
+                        {well.risk_level ? (
+                          <span className={cn("rounded-md border px-2 py-0.5 text-xs font-medium capitalize", RISK_STYLE[well.risk_level] || "border-border")}>{well.risk_level}</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Not assessed</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Actions for ${well.name}`}><MoreVertical className="h-4 w-4" /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => { setEditingWell(well); setShowForm(true); }}>
+                              <Pencil className="mr-2 h-4 w-4" /> Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-critical" onClick={() => confirmDelete(well)}>
+                              <Trash2 className="mr-2 h-4 w-4" /> Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
     </div>
   );

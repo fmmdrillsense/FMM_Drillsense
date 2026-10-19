@@ -1,5 +1,4 @@
-import { WifiOff, Link2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { WifiOff, Plug } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLiveData } from "@/lib/LiveDataContext";
 
@@ -8,23 +7,22 @@ export default function NoConnectionGate({ children }) {
 
   if (!isConnected || !isLive) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-6">
-        <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center">
-          <WifiOff className="w-9 h-9 text-muted-foreground" />
+      <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-md border border-border bg-secondary">
+          <WifiOff className="h-5 w-5 text-gray-500" aria-hidden="true" />
         </div>
-        <div className="text-center space-y-2">
-          <h2 className="text-xl font-bold text-foreground">No Live Data Connected</h2>
-          <p className="text-sm text-muted-foreground max-w-sm">
-            {isConnected && !isLive
-              ? "A source is connected but no simulation is currently running. Start a simulation to populate this page."
-              : "This page requires a live well API connection. Connect a data source to begin."}
-          </p>
-        </div>
-        <Link to="/monitor">
-          <Button className="gap-2">
-            <Link2 className="w-4 h-4" />
-            {isConnected ? "Go to Live Monitor" : "Connect Data Source"}
-          </Button>
+        <h2 className="text-lg font-semibold text-foreground">{isConnected ? "Source connected, no live measurements" : "No live data source"}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {isConnected
+            ? "The connected source is not returning measurements. Start or select an active simulation in Live Monitor."
+            : "This page works from live measurements. Connect a drilling data source to continue."}
+        </p>
+        <Link
+          to="/monitor"
+          className="mt-6 inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+        >
+          <Plug className="h-4 w-4" aria-hidden="true" />
+          {isConnected ? "Go to Live Monitor" : "Connect data source"}
         </Link>
       </div>
     );

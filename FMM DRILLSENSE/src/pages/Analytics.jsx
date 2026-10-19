@@ -1,141 +1,165 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
+import db from "@/lib/db";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { BrainCircuit, Activity, Target, Shield } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
-import NoConnectionGate from "@/components/NoConnectionGate";
+import PageHeader from "@/components/layout/PageHeader";
+import { AXIS_STROKE, AXIS_TICK, CHART_COLORS, GRID_STROKE, TOOLTIP_STYLE } from "@/lib/chartTheme";
 
-// Historical analytics data — populated from real alerts once connected
-const anomalyTrend = Array.from({ length: 14 }, (_, i) => ({
-  day: `Day ${i + 1}`,
-  detected: Math.floor(Math.random() * 8 + 1),
-  false_positive: Math.floor(Math.random() * 2),
-}));
+const DAYS = 14;
+const STATUS_LABELS = { active: "Active", acknowledged: "Acknowledged", investigating: "Investigating", resolved: "Resolved", false_alarm: "False alarm" };
 
-const alertTypeData = [
-  { name: "Kick Detection", value: 28, color: "hsl(0, 84%, 60%)" },
-  { name: "Gas Influx", value: 18, color: "hsl(38, 92%, 55%)" },
-  { name: "Pressure Anomaly", value: 22, color: "hsl(210, 100%, 56%)" },
-  { name: "Equipment", value: 12, color: "hsl(160, 84%, 44%)" },
-  { name: "Stuck Pipe", value: 8, color: "hsl(280, 65%, 60%)" },
-  { name: "Other", value: 12, color: "hsl(215, 20%, 55%)" },
-];
+const dayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-const modelPerformance = Array.from({ length: 12 }, (_, i) => ({
-  month: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i],
-  accuracy: 85 + Math.random() * 12,
-  precision: 82 + Math.random() * 14,
-  recall: 80 + Math.random() * 16,
-}));
-
-const ChartTooltip = ({ active, payload, label }) => {
-  if (!active || !payload) return null;
+function Panel({ title, description, children, className = "" }) {
   return (
-    <div className="bg-card border border-border rounded-lg p-3 shadow-xl">
-      <p className="text-xs text-muted-foreground mb-1">{label}</p>
-      {payload.map((entry, i) => (
-        <div key={i} className="flex items-center gap-2 text-xs">
-          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-          <span className="text-muted-foreground">{entry.name}:</span>
-          <span className="font-mono font-medium text-foreground">{typeof entry.value === "number" ? entry.value.toFixed(1) : entry.value}</span>
-        </div>
-      ))}
-    </div>
+    <section className={`rounded-lg border border-border bg-card ${className}`}>
+      <header className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+      </header>
+      <div className="p-4">{children}</div>
+    </section>
   );
-};
+}
 
 export default function Analytics() {
-  const { data: alerts = [] } = useQuery({
+  const { data: alerts = [], isLoading, isError, error } = useQuery({
     queryKey: ["all-alerts"],
     queryFn: () => db.entities.Alert.list("-created_date", 200),
-    initialData: [],
   });
 
-  const totalAlerts = alerts.length;
-  const aiDetected = alerts.filter(a => a.ai_confidence && a.ai_confidence > 0).length;
-  const avgConfidence = aiDetected > 0
-    ? (alerts.filter(a => a.ai_confidence).reduce((s, a) => s + a.ai_confidence, 0) / aiDetected).toFixed(0)
-    : 0;
-  const falseAlarms = alerts.filter(a => a.status === "false_alarm").length;
+  const stats = useMemo(() => {
+    const scored = alerts.filter((a) => a.ai_confidence != null && a.ai_confidence !== "" && Number(a.ai_confidence) > 0);
+    const avgConfidence = scored.length ? scored.reduce((sum, a) => sum + Number(a.ai_confidence), 0) / scored.length : null;
+    const falseAlarms = alerts.filter((a) => a.status === "false_alarm").length;
+    const resolved = alerts.filter((a) => a.status === "resolved").length;
+    const reviewed = falseAlarms + resolved;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const days = Array.from({ length: DAYS }, (_, index) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() - (DAYS - 1 - index));
+      return { key: dayKey(date), label: date.toLocaleDateString([], { month: "short", day: "numeric" }), recorded: 0, false_alarm: 0 };
+    });
+    const byDay = new Map(days.map((d) => [d.key, d]));
+    for (const alert of alerts) {
+      if (!alert.created_date) continue;
+      const bucket = byDay.get(dayKey(new Date(alert.created_date)));
+      if (!bucket) continue;
+      bucket.recorded += 1;
+      if (alert.status === "false_alarm") bucket.false_alarm += 1;
+    }
+
+    const typeCounts = new Map();
+    for (const alert of alerts) {
+      const type = alert.type ? alert.type.replace(/_/g, " ") : "Unspecified";
+      typeCounts.set(type, (typeCounts.get(type) || 0) + 1);
+    }
+    const types = [...typeCounts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+
+    const statusCounts = Object.keys(STATUS_LABELS).map((status) => ({ status, label: STATUS_LABELS[status], count: alerts.filter((a) => a.status === status).length }));
+
+    return { scored: scored.length, avgConfidence, falseAlarms, resolved, reviewed, days, types, statusCounts };
+  }, [alerts]);
+
+  const total = alerts.length;
+  const pct = (part, whole) => (whole ? `${((part / whole) * 100).toFixed(0)}%` : null);
 
   return (
-    <NoConnectionGate>
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">AI Analytics</h1>
-        <p className="text-sm text-muted-foreground mt-1">Anomaly detection performance & drilling intelligence</p>
-      </div>
+    <div className="mx-auto w-full max-w-[1600px] space-y-6">
+      <PageHeader
+        title="Analytics"
+        description={`Calculated from the most recent ${total || ""} alert records in your organization (up to 200). No simulated or sample values are shown.`}
+      />
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard title="Total Anomalies" value={totalAlerts} icon={BrainCircuit} variant="primary" />
-        <KpiCard title="AI Detected" value={aiDetected} icon={Activity} variant="success" trendLabel={`${totalAlerts ? ((aiDetected / totalAlerts) * 100).toFixed(0) : 0}% of total`} trend={1} />
-        <KpiCard title="Avg Confidence" value={`${avgConfidence}%`} icon={Target} variant="default" />
-        <KpiCard title="False Alarms" value={falseAlarms} icon={Shield} variant={falseAlarms > 5 ? "warning" : "default"} trendLabel={`${totalAlerts ? ((falseAlarms / totalAlerts) * 100).toFixed(0) : 0}% rate`} trend={falseAlarms > 5 ? -1 : 0} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Anomaly trend */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">Anomaly Detection Trend (14 Days)</h2>
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={anomalyTrend}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(222, 30%, 14%)" />
-              <XAxis dataKey="day" tick={{ fontSize: 10, fill: "hsl(215, 20%, 55%)" }} tickLine={false} axisLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: "hsl(215, 20%, 55%)" }} tickLine={false} axisLine={false} />
-              <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="detected" name="Detected" fill="hsl(210, 100%, 56%)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="false_positive" name="False Positive" fill="hsl(0, 84%, 60%)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Alert type distribution */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">Alert Type Distribution</h2>
-          <div className="flex items-center gap-6">
-            <ResponsiveContainer width="50%" height={220}>
-              <PieChart>
-                <Pie data={alertTypeData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3} dataKey="value">
-                  {alertTypeData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip content={<ChartTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="space-y-2 flex-1">
-              {alertTypeData.map((item) => (
-                <div key={item.name} className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                  <span className="text-xs text-muted-foreground flex-1">{item.name}</span>
-                  <span className="text-xs font-mono text-foreground">{item.value}%</span>
-                </div>
-              ))}
-            </div>
+      {isLoading ? (
+        <div className="rounded-lg border border-border bg-card py-16 text-center text-sm text-muted-foreground">Loading alert records…</div>
+      ) : isError ? (
+        <div role="alert" className="rounded-lg border border-critical/30 bg-critical/5 py-16 text-center text-sm text-critical">Alert records could not be loaded: {error?.message || "unknown error"}</div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <KpiCard title="Alerts analysed" value={total} icon={BrainCircuit} meta="Most recent records, all statuses" />
+            <KpiCard title="Model-scored alerts" value={stats.scored} icon={Activity} meta={pct(stats.scored, total) ? `${pct(stats.scored, total)} carry a model confidence` : "No records"} />
+            <KpiCard title="Avg model confidence" value={stats.avgConfidence == null ? null : stats.avgConfidence.toFixed(0)} unit="%" icon={Target} meta="Model self-estimate, not validated accuracy" />
+            <KpiCard
+              title="False alarms"
+              value={stats.falseAlarms}
+              icon={Shield}
+              variant={stats.reviewed && stats.falseAlarms / stats.reviewed > 0.3 ? "warning" : "default"}
+              meta={stats.reviewed ? `${pct(stats.falseAlarms, stats.reviewed)} of ${stats.reviewed} reviewed alerts` : "No reviewed alerts yet"}
+            />
           </div>
-        </div>
 
-        {/* Model Performance */}
-        <div className="lg:col-span-2 rounded-xl border border-border bg-card p-5">
-          <h2 className="text-sm font-semibold text-foreground mb-4">AI Model Performance — Monthly Metrics</h2>
-          <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={modelPerformance}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(222, 30%, 14%)" />
-              <XAxis dataKey="month" tick={{ fontSize: 10, fill: "hsl(215, 20%, 55%)" }} tickLine={false} axisLine={false} />
-              <YAxis domain={[70, 100]} tick={{ fontSize: 10, fill: "hsl(215, 20%, 55%)" }} tickLine={false} axisLine={false} />
-              <Tooltip content={<ChartTooltip />} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Line type="monotone" dataKey="accuracy" stroke="hsl(210, 100%, 56%)" strokeWidth={2} dot={false} name="Accuracy" />
-              <Line type="monotone" dataKey="precision" stroke="hsl(160, 84%, 44%)" strokeWidth={2} dot={false} name="Precision" />
-              <Line type="monotone" dataKey="recall" stroke="hsl(38, 92%, 55%)" strokeWidth={2} dot={false} name="Recall" />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+          {total === 0 ? (
+            <div className="rounded-lg border border-border bg-card py-16 text-center">
+              <p className="text-sm font-medium text-foreground">No alert records yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">Charts populate once alerts are recorded from live monitoring.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <Panel title={`Alerts recorded per day · last ${DAYS} days`} description="Count of alerts by creation date; false alarms as marked by engineers.">
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart data={stats.days} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="label" tick={AXIS_TICK} stroke={AXIS_STROKE} interval="preserveStartEnd" minTickGap={16} />
+                    <YAxis allowDecimals={false} tick={AXIS_TICK} stroke={AXIS_STROKE} width={36} label={{ value: "Alerts", angle: -90, position: "insideLeft", style: { fill: "#4B5563", fontSize: 12 } }} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#F3F4F6" }} />
+                    <Legend verticalAlign="top" height={28} wrapperStyle={{ fontSize: 12 }} />
+                    <Bar dataKey="recorded" name="Recorded" fill={CHART_COLORS.charcoal} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="false_alarm" name="Marked false alarm" fill={CHART_COLORS.amber} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Panel>
+
+              <Panel title="Alert types" description="Distribution by alert type field.">
+                <ResponsiveContainer width="100%" height={Math.max(200, stats.types.length * 36)}>
+                  <BarChart data={stats.types} layout="vertical" margin={{ top: 0, right: 24, left: 8, bottom: 0 }}>
+                    <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={AXIS_TICK} stroke={AXIS_STROKE} />
+                    <YAxis type="category" dataKey="name" tick={AXIS_TICK} stroke={AXIS_STROKE} width={140} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#F3F4F6" }} formatter={(value) => [`${value} alerts (${pct(value, total)})`, "Count"]} />
+                    <Bar dataKey="count" name="Alerts" fill={CHART_COLORS.blue} radius={[0, 3, 3, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Panel>
+
+              <Panel className="xl:col-span-2" title="Engineer review outcomes" description="How recorded alerts have been handled. Model accuracy, precision and recall are not shown because they require labelled outcomes for every alert.">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[480px] text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                        <th scope="col" className="py-2 pr-4 font-medium">Status</th>
+                        <th scope="col" className="py-2 pr-4 text-right font-medium">Alerts</th>
+                        <th scope="col" className="py-2 font-medium">Share</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {stats.statusCounts.map((row) => (
+                        <tr key={row.status}>
+                          <td className="py-2.5 pr-4 font-medium text-foreground">{row.label}</td>
+                          <td className="py-2.5 pr-4 text-right font-mono">{row.count}</td>
+                          <td className="py-2.5">
+                            <div className="flex items-center gap-3">
+                              <div className="h-1.5 w-40 overflow-hidden rounded-full bg-secondary">
+                                <div className="h-full rounded-full bg-gray-700" style={{ width: total ? `${(row.count / total) * 100}%` : 0 }} />
+                              </div>
+                              <span className="text-xs text-muted-foreground">{pct(row.count, total) || "—"}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            </div>
+          )}
+        </>
+      )}
     </div>
-    </NoConnectionGate>
   );
 }
