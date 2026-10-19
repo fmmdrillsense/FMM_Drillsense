@@ -1,235 +1,176 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
-
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import db from "@/lib/db";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Bell, BrainCircuit, Database, Shield, CheckCircle } from "lucide-react";
+import { Bell, BrainCircuit, Database, Shield, CheckCircle, Info } from "lucide-react";
 import OrganizationSettings from "@/components/settings/OrganizationSettings";
+import PageHeader from "@/components/layout/PageHeader";
+
+const parseJson = (value) => {
+  if (!value) return null;
+  if (typeof value === "object") return value;
+  try { return JSON.parse(value); } catch { return null; }
+};
+
+function Section({ icon: Icon, title, description, children }) {
+  return (
+    <section className="rounded-lg border border-border bg-card">
+      <header className="border-b border-border px-5 py-4">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Icon className="h-4 w-4 text-gray-500" aria-hidden="true" /> {title}
+        </h2>
+        {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
+      </header>
+      <div className="space-y-4 p-5">{children}</div>
+    </section>
+  );
+}
+
+function Field({ id, label, children, hint }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-sm">{label}</Label>
+      {children}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+function ToggleRow({ id, title, description, checked, onCheckedChange }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-0 last:pb-0 first:pt-0">
+      <div>
+        <Label htmlFor={id} className="text-sm font-medium text-foreground">{title}</Label>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+    </div>
+  );
+}
 
 export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+  const [configId, setConfigId] = useState(null);
 
-  // Alert threshold state
-  const [thresholds, setThresholds] = useState({
-    pit_volume: 5,
-    flow_rate: 20,
-    spp_drop: 200,
-    gas_alarm: 100,
-    torque_spike: 15,
-    ecd_deviation: 0.5,
-  });
+  const [thresholds, setThresholds] = useState({ pit_volume: 5, flow_rate: 20, spp_drop: 200, gas_alarm: 100, torque_spike: 15, ecd_deviation: 0.5 });
+  const [aiConfig, setAiConfig] = useState({ anomaly_detection: true, kick_detection: true, auto_optimization: true, model: "ensemble", confidence_threshold: 75 });
+  const [dataIntegration, setDataIntegration] = useState({ witsml_url: "", refresh_interval: 5, openlab_url: "https://live.openlab.app" });
+  const [security, setSecurity] = useState({ two_factor: false, audit_logging: true });
 
-  // AI config state
-  const [aiConfig, setAiConfig] = useState({
-    anomaly_detection: true,
-    kick_detection: true,
-    auto_optimization: true,
-    model: "ensemble",
-    confidence_threshold: 75,
-  });
-
-  // Data integration state
-  const [dataIntegration, setDataIntegration] = useState({
-    witsml_url: "",
-    refresh_interval: 5,
-    openlab_url: "https://live.openlab.app",
-    openlab_token: "",
-  });
-
-  // Security state
-  const [security, setSecurity] = useState({
-    two_factor: false,
-    audit_logging: true,
-  });
+  useEffect(() => {
+    let disposed = false;
+    db.entities.PlatformConfig.list()
+      .then(async (rows) => {
+        const id = rows?.[0]?.id || null;
+        if (disposed) return;
+        setConfigId(id);
+        if (!id) return;
+        const { data } = await db.supabase.from("platform_config").select("thresholds,ai_config,data_integration,security").eq("id", id).maybeSingle();
+        if (disposed || !data) return;
+        const t = parseJson(data.thresholds); if (t) setThresholds((p) => ({ ...p, ...t }));
+        const a = parseJson(data.ai_config); if (a) setAiConfig((p) => ({ ...p, ...a }));
+        const d = parseJson(data.data_integration);
+        if (d) { const { openlab_token: _omit, ...rest } = d; setDataIntegration((p) => ({ ...p, ...rest })); }
+        const s = parseJson(data.security); if (s) setSecurity((p) => ({ ...p, ...s }));
+      })
+      .catch(() => {});
+    return () => { disposed = true; };
+  }, []);
 
   const handleSave = async () => {
     setSaving(true);
-    // Persist to PlatformConfig — find existing record or create
-    const existing = await db.entities.PlatformConfig.list();
-    const settingsPayload = {
-      thresholds: JSON.stringify(thresholds),
-      ai_config: JSON.stringify(aiConfig),
-      data_integration: JSON.stringify(dataIntegration),
-      security: JSON.stringify(security),
-    };
-    if (existing.length > 0) {
-      await db.entities.PlatformConfig.update(existing[0].id, settingsPayload);
-    } else {
-      await db.entities.PlatformConfig.create({
-        company_name: "DrillSense",
-        access_code: "DRILLSENSE",
-        ...settingsPayload,
+    setSaveError(null);
+    try {
+      if (!configId) throw new Error("No platform configuration exists for your organization. Save the organization settings above first.");
+      await db.entities.PlatformConfig.update(configId, {
+        thresholds: JSON.stringify(thresholds),
+        ai_config: JSON.stringify(aiConfig),
+        data_integration: JSON.stringify(dataIntegration),
+        security: JSON.stringify(security),
       });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (error) {
+      setSaveError(error.message || "Settings could not be saved. Administrator access is required.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
-  return (
-    <div className="space-y-6 max-w-4xl">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">Configure platform parameters and thresholds</p>
-      </div>
+  const numberInput = (setter, key, step) => ({
+    type: "number",
+    step,
+    onChange: (e) => setter((p) => ({ ...p, [key]: +e.target.value })),
+  });
 
-      {/* Organization — admin only */}
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      <PageHeader title="Settings" description="Organization, alerting, AI and integration preferences. Changes require administrator access and are enforced by row-level security." />
+
       <OrganizationSettings />
 
-      {/* Alert Thresholds */}
-      <Card className="bg-card border-border">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Bell className="w-4 h-4 text-primary" /> Alert Thresholds
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Pit Volume Gain (bbl)</Label>
-              <Input type="number" value={thresholds.pit_volume} onChange={e => setThresholds(p => ({...p, pit_volume: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Flow Rate Delta (GPM)</Label>
-              <Input type="number" value={thresholds.flow_rate} onChange={e => setThresholds(p => ({...p, flow_rate: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">SPP Drop Threshold (PSI)</Label>
-              <Input type="number" value={thresholds.spp_drop} onChange={e => setThresholds(p => ({...p, spp_drop: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Gas Alarm Level (units)</Label>
-              <Input type="number" value={thresholds.gas_alarm} onChange={e => setThresholds(p => ({...p, gas_alarm: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Torque Spike % Threshold</Label>
-              <Input type="number" value={thresholds.torque_spike} onChange={e => setThresholds(p => ({...p, torque_spike: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">ECD Deviation (ppg)</Label>
-              <Input type="number" step="0.1" value={thresholds.ecd_deviation} onChange={e => setThresholds(p => ({...p, ecd_deviation: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <Section icon={Bell} title="Alert thresholds" description="Stored threshold preferences for your organization. Units are shown as configured.">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field id="t-pit" label="Pit volume gain (bbl)"><Input id="t-pit" value={thresholds.pit_volume} {...numberInput(setThresholds, "pit_volume")} /></Field>
+          <Field id="t-flow" label="Flow rate delta (GPM)"><Input id="t-flow" value={thresholds.flow_rate} {...numberInput(setThresholds, "flow_rate")} /></Field>
+          <Field id="t-spp" label="SPP drop threshold (PSI)"><Input id="t-spp" value={thresholds.spp_drop} {...numberInput(setThresholds, "spp_drop")} /></Field>
+          <Field id="t-gas" label="Gas alarm level (units)"><Input id="t-gas" value={thresholds.gas_alarm} {...numberInput(setThresholds, "gas_alarm")} /></Field>
+          <Field id="t-torque" label="Torque spike threshold (%)"><Input id="t-torque" value={thresholds.torque_spike} {...numberInput(setThresholds, "torque_spike")} /></Field>
+          <Field id="t-ecd" label="ECD deviation (ppg)"><Input id="t-ecd" value={thresholds.ecd_deviation} {...numberInput(setThresholds, "ecd_deviation", "0.1")} /></Field>
+        </div>
+      </Section>
 
-      {/* AI Configuration */}
-      <Card className="bg-card border-border">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <BrainCircuit className="w-4 h-4 text-primary" /> AI Configuration
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Enable AI Anomaly Detection</p>
-              <p className="text-xs text-muted-foreground">Automated real-time anomaly scanning</p>
-            </div>
-            <Switch checked={aiConfig.anomaly_detection} onCheckedChange={v => setAiConfig(p => ({...p, anomaly_detection: v}))} />
-          </div>
-          <Separator className="bg-border" />
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Predictive Kick Detection</p>
-              <p className="text-xs text-muted-foreground">AI-based early kick warning system</p>
-            </div>
-            <Switch checked={aiConfig.kick_detection} onCheckedChange={v => setAiConfig(p => ({...p, kick_detection: v}))} />
-          </div>
-          <Separator className="bg-border" />
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Auto-generate Optimization Recommendations</p>
-              <p className="text-xs text-muted-foreground">AI suggests drilling parameter adjustments</p>
-            </div>
-            <Switch checked={aiConfig.auto_optimization} onCheckedChange={v => setAiConfig(p => ({...p, auto_optimization: v}))} />
-          </div>
-          <Separator className="bg-border" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div className="space-y-1.5">
-              <Label className="text-xs">AI Model</Label>
-              <Select value={aiConfig.model} onValueChange={v => setAiConfig(p => ({...p, model: v}))}>
-                <SelectTrigger className="bg-secondary/50"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="lstm_autoencoder">LSTM Autoencoder</SelectItem>
-                  <SelectItem value="isolation_forest">Isolation Forest</SelectItem>
-                  <SelectItem value="transformer">Transformer Model</SelectItem>
-                  <SelectItem value="ensemble">Ensemble (Recommended)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Minimum Confidence Threshold (%)</Label>
-              <Input type="number" value={aiConfig.confidence_threshold} onChange={e => setAiConfig(p => ({...p, confidence_threshold: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <Section icon={BrainCircuit} title="AI configuration" description="Stored preferences. AI output is decision support and always requires engineer review.">
+        <div>
+          <ToggleRow id="ai-anomaly" title="AI anomaly detection" description="Automated real-time anomaly scanning" checked={aiConfig.anomaly_detection} onCheckedChange={(v) => setAiConfig((p) => ({ ...p, anomaly_detection: v }))} />
+          <ToggleRow id="ai-kick" title="Predictive kick detection" description="Early kick warning from live measurements" checked={aiConfig.kick_detection} onCheckedChange={(v) => setAiConfig((p) => ({ ...p, kick_detection: v }))} />
+          <ToggleRow id="ai-opt" title="Generate optimization recommendations" description="Suggests parameter reviews; never changes setpoints by itself" checked={aiConfig.auto_optimization} onCheckedChange={(v) => setAiConfig((p) => ({ ...p, auto_optimization: v }))} />
+        </div>
+        <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
+          <Field id="ai-model" label="Preferred model">
+            <Select value={aiConfig.model} onValueChange={(v) => setAiConfig((p) => ({ ...p, model: v }))}>
+              <SelectTrigger id="ai-model"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="lstm_autoencoder">LSTM Autoencoder</SelectItem>
+                <SelectItem value="isolation_forest">Isolation Forest</SelectItem>
+                <SelectItem value="transformer">Transformer Model</SelectItem>
+                <SelectItem value="ensemble">Ensemble</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field id="ai-conf" label="Minimum confidence threshold (%)"><Input id="ai-conf" value={aiConfig.confidence_threshold} {...numberInput(setAiConfig, "confidence_threshold")} /></Field>
+        </div>
+      </Section>
 
-      {/* Data Integration */}
-      <Card className="bg-card border-border">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Database className="w-4 h-4 text-primary" /> Data Integration
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs">WITSML Server URL</Label>
-              <Input placeholder="https://witsml-server.example.com" value={dataIntegration.witsml_url} onChange={e => setDataIntegration(p => ({...p, witsml_url: e.target.value}))} className="bg-secondary/50" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Data Refresh Interval (sec)</Label>
-              <Input type="number" value={dataIntegration.refresh_interval} onChange={e => setDataIntegration(p => ({...p, refresh_interval: +e.target.value}))} className="bg-secondary/50" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">OpenLab Base URL</Label>
-              <Input value={dataIntegration.openlab_url} onChange={e => setDataIntegration(p => ({...p, openlab_url: e.target.value}))} className="bg-secondary/50 font-mono text-xs" />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">OpenLab API Token</Label>
-              <Input type="password" placeholder="Connect via Live Monitor → Connect" value={dataIntegration.openlab_token} onChange={e => setDataIntegration(p => ({...p, openlab_token: e.target.value}))} className="bg-secondary/50" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <Section icon={Database} title="Data integration" description="Connection endpoints. Credentials are entered in Live Monitor and are never stored in these settings.">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Field id="di-witsml" label="WITSML server URL"><Input id="di-witsml" placeholder="https://witsml-server.example.com" value={dataIntegration.witsml_url} onChange={(e) => setDataIntegration((p) => ({ ...p, witsml_url: e.target.value }))} /></Field>
+          <Field id="di-refresh" label="Data refresh interval (s)"><Input id="di-refresh" value={dataIntegration.refresh_interval} {...numberInput(setDataIntegration, "refresh_interval")} /></Field>
+          <Field id="di-openlab" label="OpenLab base URL" hint="API tokens are entered when connecting in Live Monitor."><Input id="di-openlab" className="font-mono text-sm" value={dataIntegration.openlab_url} onChange={(e) => setDataIntegration((p) => ({ ...p, openlab_url: e.target.value }))} /></Field>
+        </div>
+      </Section>
 
-      {/* Security */}
-      <Card className="bg-card border-border">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Shield className="w-4 h-4 text-primary" /> Security & Access
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Two-Factor Authentication</p>
-              <p className="text-xs text-muted-foreground">Require 2FA for all users</p>
-            </div>
-            <Switch checked={security.two_factor} onCheckedChange={v => setSecurity(p => ({...p, two_factor: v}))} />
-          </div>
-          <Separator className="bg-border" />
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium">Audit Logging</p>
-              <p className="text-xs text-muted-foreground">Log all user actions and data changes</p>
-            </div>
-            <Switch checked={security.audit_logging} onCheckedChange={v => setSecurity(p => ({...p, audit_logging: v}))} />
-          </div>
-        </CardContent>
-      </Card>
+      <Section icon={Shield} title="Security and access" description="Stored policy preferences for your organization.">
+        <div>
+          <ToggleRow id="sec-2fa" title="Two-factor authentication" description="Require 2FA for all users" checked={security.two_factor} onCheckedChange={(v) => setSecurity((p) => ({ ...p, two_factor: v }))} />
+          <ToggleRow id="sec-audit" title="Audit logging" description="Log user actions and data changes" checked={security.audit_logging} onCheckedChange={(v) => setSecurity((p) => ({ ...p, audit_logging: v }))} />
+        </div>
+      </Section>
 
-      <div className="flex justify-end pb-8">
+      {saveError && (
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-critical/30 bg-critical/5 px-4 py-3 text-sm text-critical">
+          <Info className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" /> {saveError}
+        </div>
+      )}
+
+      <div className="sticky bottom-0 -mx-4 flex justify-end border-t border-border bg-white/95 px-4 py-3 sm:mx-0 sm:rounded-lg sm:border">
         <Button onClick={handleSave} disabled={saving}>
-          {saving ? "Saving..." : saved ? <><CheckCircle className="w-4 h-4 mr-2" />Saved!</> : "Save Settings"}
+          {saving ? "Saving…" : saved ? <><CheckCircle className="h-4 w-4" />Saved</> : "Save settings"}
         </Button>
       </div>
     </div>
