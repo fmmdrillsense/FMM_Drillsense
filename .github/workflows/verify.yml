@@ -1,0 +1,29 @@
+name: verify
+on:
+  push:
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FMM DRILLSENSE
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run audit:imports
+      - run: npm run build
+      - name: lint
+        run: |
+          npx eslint . -f json -o lint.json || true
+          node -e "const r=require('./lint.json');let n=0;for(const f of r)for(const m of f.messages){if(m.severity===2){n++;console.log('::error file='+f.filePath.split('FMM DRILLSENSE/')[1]+',line='+m.line+'::'+m.ruleId+' '+m.message.slice(0,150))}};console.log('lint errors:',n);process.exit(n?1:0)"
+      - run: npm test
+      - run: npm run test:integration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_TEST_EMAIL: ${{ secrets.SUPABASE_TEST_EMAIL }}
+          SUPABASE_TEST_PASSWORD: ${{ secrets.SUPABASE_TEST_PASSWORD }}

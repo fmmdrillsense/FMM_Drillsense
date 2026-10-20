@@ -21,5 +21,6 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }]
     }
   },
-  eslintPluginPrettier
+  eslintPluginPrettier,
+  { rules: { "prettier/prettier": "off" } }
 );

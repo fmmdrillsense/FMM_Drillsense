@@ -27,9 +27,14 @@ export default function HomeFooter() {
             <li><Link to="/forgot-password">Reset password</Link></li>
           </ul>
         </div>
-        <div id="contact" className="ds-footer__contact" tabIndex={-1}>
-          <p className="ds-footer__head">Contact</p>
-          <p>Access is provisioned per organization. If registration asks for an access code, request it from your DrillSense administrator.</p>
+        <div className="ds-footer__contact">
+          <p className="ds-footer__head">Legal</p>
+          <ul>
+            <li><Link to="/legal/terms">Terms of Service</Link></li>
+            <li><Link to="/legal/privacy">Privacy Policy</Link></li>
+            <li><Link to="/legal/aup">Acceptable Use</Link></li>
+            <li><Link to="/legal/safety">Engineering Safety Notice</Link></li>
+          </ul>
         </div>
       </div>
       <div className="ds-shell ds-footer__base">
