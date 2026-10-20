@@ -15,10 +15,15 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: FMM DRILLSENSE/package-lock.json
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
       - run: npm ci --no-audit --no-fund
-      - run: npm run audit:imports
+      - name: Bun syntax and import check
+        run: bun run audit:imports
+      - name: Bun lint check
+        run: bun run lint
       - run: npm run build
-      - run: npm run lint
       - run: npm test
       - run: npm run test:integration
         env:
