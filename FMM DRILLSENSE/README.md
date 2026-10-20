@@ -35,4 +35,4 @@ Risk scores and alerts are investigation aids, not certified well-control limits
 - **Customer workspace**: Team (`/team`), Plan & Billing (`/billing`), Engineering Calculators (`/calculators`), alongside monitoring, risk, well control and analytics.
 - **Self-serve sign-up** creates a private organization on a 14-day trial; plan limits and read-only mode are enforced in the database.
 - Pricing, go-to-market and revenue model: `docs/BUSINESS_PLAN.md`. Legal and compliance: `docs/LEGAL_CHECKLIST.md`; in-app templates in `src/lib/legalContent.js`.
-- Migrations `20261020080000_*` and `20261020081000_*` add multi-tenancy, leads, invites, entitlements and admin RPCs. See the header comment of each for applied status.
+- Migrations `20261020080000_*` and `20261020081000_*` add multi-tenancy, leads, invites, entitlements and admin RPCs. Both are applied to the live project; rerun them only through the migration workflow.
