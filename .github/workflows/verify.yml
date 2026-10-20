@@ -16,7 +16,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run audit:imports
       - run: npm run build
-      - run: npm run lint
+      - name: lint
+        run: |
+          npx eslint . -f json -o lint.json || true
+          node -e "const r=require('./lint.json');let n=0;for(const f of r)for(const m of f.messages){if(m.severity===2){n++;console.log('::error file='+f.filePath.split('FMM DRILLSENSE/')[1]+',line='+m.line+'::'+m.ruleId+' '+m.message.slice(0,150))}};console.log('lint errors:',n);process.exit(n?1:0)"
       - run: npm test
       - run: npm run test:integration
         env:
