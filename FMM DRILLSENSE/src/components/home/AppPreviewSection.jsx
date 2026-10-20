@@ -5,9 +5,9 @@ import { NAV_GROUPS } from "@/components/layout/navigation";
 import { BrandGlyph } from "@/components/home/BrandMark";
 import "@/components/home/homeVideo.css";
 
-// Platform image lives at public/media/control-room.jpg.
+// Platform image lives in public/media/.
 // If that file is missing, the original application-shell mockup is shown instead, so the section never breaks.
-const IMAGE_SRC = "/media/control-room.jpg";
+const IMAGE_SRC = "/media/Screenshot_2026-10-20_150157.png_20261020132613.jpg";
 
 const STATUS_STATES = [
   { dotClass: "ds-dot ds-dot--offline", label: "Offline", note: "No data source connected" },
