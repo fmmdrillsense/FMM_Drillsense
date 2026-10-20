@@ -52,7 +52,11 @@ export function useRevealOnce(options = { threshold: 0.25 }) {
 export function scrollToSection(event, href) {
   if (!href?.startsWith("#")) return;
   const target = document.getElementById(href.slice(1));
-  if (!target) return;
+  if (!target) {
+    // Not on the homepage (for example a legal page): go there and let the browser jump to the section.
+    if (window.location.pathname !== "/") { event.preventDefault(); window.location.assign(`/${href}`); }
+    return;
+  }
   event.preventDefault();
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
