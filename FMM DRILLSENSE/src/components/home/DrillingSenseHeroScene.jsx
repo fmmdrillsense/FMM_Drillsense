@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import "./drillingSenseHeroScene.css";
 
 const WAVE_LINES = Array.from({ length: 7 }, (_, index) => 18 + index * 17);
 const DATA_POINTS = Array.from({ length: 11 }, (_, index) => index);
