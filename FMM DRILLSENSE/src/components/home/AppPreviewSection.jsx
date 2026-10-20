@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, MonitorDot, Pause, Play } from "lucide-react";
+import { ArrowRight, MonitorDot } from "lucide-react";
 import { NAV_GROUPS } from "@/components/layout/navigation";
 import { BrandGlyph } from "@/components/home/BrandMark";
 import "@/components/home/homeVideo.css";
 
-// Drop the control-room clip at public/media/control-room.mp4 (H.264, muted, 10–20 s, under 10 MB).
-// Until that file exists, the original application-shell mockup is shown instead, so the section never breaks.
-const VIDEO_SRC = "/media/control-room.mp4";
+// Platform image lives at public/media/control-room.jpg.
+// If that file is missing, the original application-shell mockup is shown instead, so the section never breaks.
+const IMAGE_SRC = "/media/control-room.jpg";
 
 const STATUS_STATES = [
   { dotClass: "ds-dot ds-dot--offline", label: "Offline", note: "No data source connected" },
@@ -57,33 +57,22 @@ function AppShellMockup() {
   );
 }
 
-function ControlRoomVideo({ onUnavailable }) {
-  const ref = useRef(null);
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (!reduce) video.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-  }, []);
-  const toggle = () => {
-    const video = ref.current;
-    if (!video) return;
-    if (video.paused) video.play().then(() => setPlaying(true)).catch(() => {});
-    else { video.pause(); setPlaying(false); }
-  };
+function ControlRoomImage({ onUnavailable }) {
   return (
-    <div className="ds-video">
-      <video ref={ref} src={VIDEO_SRC} muted loop playsInline preload="metadata" onError={onUnavailable} aria-label="Drilling engineers using FMM DrillSense in a control room" />
-      <button type="button" className="ds-video__toggle" onClick={toggle} aria-label={playing ? "Pause video" : "Play video"}>
-        {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />} {playing ? "Pause" : "Play"}
-      </button>
+    <div className="ds-video ds-video--image">
+      <img
+        src={IMAGE_SRC}
+        alt="Offshore rig and downhole drill bit linked to engineers monitoring FMM DrillSense in a control room"
+        loading="lazy"
+        decoding="async"
+        onError={onUnavailable}
+      />
     </div>
   );
 }
 
 export default function AppPreviewSection() {
-  const [videoAvailable, setVideoAvailable] = useState(true);
+  const [imageAvailable, setImageAvailable] = useState(true);
   return (
     <section id="platform" className="ds-section ds-platform" tabIndex={-1} aria-labelledby="ds-platform-title">
       <div className="ds-shell">
@@ -98,9 +87,9 @@ export default function AppPreviewSection() {
         </div>
 
         <figure className="ds-app">
-          {videoAvailable ? <ControlRoomVideo onUnavailable={() => setVideoAvailable(false)} /> : <AppShellMockup />}
+          {imageAvailable ? <ControlRoomImage onUnavailable={() => setImageAvailable(false)} /> : <AppShellMockup />}
           <figcaption className="ds-app__caption">
-            <span>{videoAvailable ? "FMM DrillSense in use in a drilling control room." : "Representation of the DrillSense application shell on first connection. Navigation mirrors the modules in the live app."}</span>
+            <span>{imageAvailable ? "From rig floor to bit to control room: FMM DrillSense in use." : "Representation of the DrillSense application shell on first connection. Navigation mirrors the modules in the live app."}</span>
             <Link to="/login" className="ds-textlink">Sign in to the platform <ArrowRight aria-hidden="true" /></Link>
           </figcaption>
         </figure>
