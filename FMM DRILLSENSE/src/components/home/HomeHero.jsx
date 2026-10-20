@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import DrillingSenseHeroScene from "@/components/home/DrillingSenseHeroScene";
+import OffshoreRigElevation from "@/components/home/OffshoreRigElevation";
 import { scrollToSection } from "@/components/home/useHomeMotion";
 
 export default function HomeHero() {
   return (
     <section className="ds-hero" aria-labelledby="ds-hero-title">
       <div className="ds-hero__scene">
-        <DrillingSenseHeroScene />
+        <OffshoreRigElevation />
       </div>
       <div className="ds-hero__shade" aria-hidden="true" />
       <div className="ds-shell ds-hero__content">
