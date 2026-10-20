@@ -1,12 +1,14 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
+import { useIsPlatformAdmin } from "@/lib/platform";
 
-const AdminLoading = () => <div className="fixed inset-0 flex items-center justify-center bg-slate-950"><div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-700 border-t-cyan-400" /></div>;
+const AdminLoading = () => <div className="py-20 text-center text-sm text-muted-foreground">Checking access…</div>;
 
+/** Owner console guard. Access is decided by the database (is_platform_admin RPC), never by an editable profile field. */
 export default function PlatformAdminRoute() {
-  const { user, isAuthenticated, isLoadingAuth, authChecked } = useAuth();
-  if (isLoadingAuth || !authChecked) return <AdminLoading />;
+  const { isAuthenticated, isLoadingAuth, authChecked } = useAuth();
+  const { data: isAdmin, isLoading } = useIsPlatformAdmin();
+  if (isLoadingAuth || !authChecked || isLoading) return <AdminLoading />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (!["admin", "platform_admin"].includes(user?.role)) return <Navigate to="/" replace />;
-  return <Outlet />;
+  return isAdmin ? <Outlet /> : <Navigate to="/" replace />;
 }
