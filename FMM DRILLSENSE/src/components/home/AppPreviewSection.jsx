@@ -5,9 +5,12 @@ import { NAV_GROUPS } from "@/components/layout/navigation";
 import { BrandGlyph } from "@/components/home/BrandMark";
 import "@/components/home/homeVideo.css";
 
-// Platform image lives in public/media/.
-// If that file is missing, the original application-shell mockup is shown instead, so the section never breaks.
-const IMAGE_SRC = "/media/Screenshot_2026-10-20_150157.png_20261020132613.jpg";
+// Platform image candidates in public/media/, tried in order.
+// 1. Optimized WebP (~105 KB). 2. Original upload (~820 KB). If both fail, the app-shell mockup is shown.
+const IMAGE_SOURCES = [
+  "/media/control-room.webp",
+  "/media/Screenshot_2026-10-20_150157.png_20261020132613.jpg",
+];
 
 const STATUS_STATES = [
   { dotClass: "ds-dot ds-dot--offline", label: "Offline", note: "No data source connected" },
@@ -57,22 +60,27 @@ function AppShellMockup() {
   );
 }
 
-function ControlRoomImage({ onUnavailable }) {
+function ControlRoomImage({ src, onError }) {
   return (
     <div className="ds-video ds-video--image">
       <img
-        src={IMAGE_SRC}
+        key={src}
+        src={src}
+        width={1376}
+        height={768}
         alt="Offshore rig and downhole drill bit linked to engineers monitoring FMM DrillSense in a control room"
         loading="lazy"
         decoding="async"
-        onError={onUnavailable}
+        onError={onError}
       />
     </div>
   );
 }
 
 export default function AppPreviewSection() {
-  const [imageAvailable, setImageAvailable] = useState(true);
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const imageSrc = IMAGE_SOURCES[sourceIndex];
+  const imageAvailable = Boolean(imageSrc);
   return (
     <section id="platform" className="ds-section ds-platform" tabIndex={-1} aria-labelledby="ds-platform-title">
       <div className="ds-shell">
@@ -87,7 +95,9 @@ export default function AppPreviewSection() {
         </div>
 
         <figure className="ds-app">
-          {imageAvailable ? <ControlRoomImage onUnavailable={() => setImageAvailable(false)} /> : <AppShellMockup />}
+          {imageAvailable
+            ? <ControlRoomImage src={imageSrc} onError={() => setSourceIndex((i) => i + 1)} />
+            : <AppShellMockup />}
           <figcaption className="ds-app__caption">
             <span>{imageAvailable ? "From rig floor to bit to control room: FMM DrillSense in use." : "Representation of the DrillSense application shell on first connection. Navigation mirrors the modules in the live app."}</span>
             <Link to="/login" className="ds-textlink">Sign in to the platform <ArrowRight aria-hidden="true" /></Link>
