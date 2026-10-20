@@ -12,6 +12,10 @@ import {
   Bot,
   BookOpen,
   Settings,
+  Users,
+  CreditCard,
+  Crown,
+  Calculator,
 } from "lucide-react";
 
 // Single source of truth for the application navigation.
@@ -40,6 +44,7 @@ export const NAV_GROUPS = [
       { label: "Historical Analysis", icon: History, path: "/historical" },
       { label: "Optimization", icon: Gauge, path: "/optimization" },
       { label: "Decision Simulator", icon: GitBranch, path: "/simulator" },
+      { label: "Calculators", icon: Calculator, path: "/calculators" },
     ],
   },
   {
@@ -51,7 +56,16 @@ export const NAV_GROUPS = [
   },
   {
     label: "Administration",
-    items: [{ label: "Settings", icon: Settings, path: "/settings" }],
+    items: [
+      { label: "Team", icon: Users, path: "/team" },
+      { label: "Plan & Billing", icon: CreditCard, path: "/billing" },
+      { label: "Settings", icon: Settings, path: "/settings" },
+    ],
+  },
+  {
+    label: "Platform",
+    platformAdminOnly: true,
+    items: [{ label: "Owner Console", icon: Crown, path: "/admin" }],
   },
 ];
 

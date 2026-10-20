@@ -6,6 +6,8 @@ import CapabilitiesSection from "@/components/home/CapabilitiesSection";
 import IntelligenceSection from "@/components/home/IntelligenceSection";
 import AppPreviewSection from "@/components/home/AppPreviewSection";
 import AboutSection from "@/components/home/AboutSection";
+import PricingSection from "@/components/home/PricingSection";
+import ContactSection from "@/components/home/ContactSection";
 import ClosingCta from "@/components/home/ClosingCta";
 import HomeFooter from "@/components/home/HomeFooter";
 
@@ -29,6 +31,8 @@ export default function Home() {
         <IntelligenceSection />
         <AppPreviewSection />
         <AboutSection />
+        <PricingSection />
+        <ContactSection />
         <ClosingCta />
       </main>
       <HomeFooter />

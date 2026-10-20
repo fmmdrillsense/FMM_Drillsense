@@ -4,10 +4,13 @@ import { Activity, ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
 import db from "@/lib/db";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS, isActivePath } from "./navigation";
+import { useIsPlatformAdmin } from "@/lib/platform";
 
 export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOpen = false, onCloseMobile }) {
   const location = useLocation();
   const [user, setUser] = useState(null);
+  const { data: isPlatformAdmin } = useIsPlatformAdmin();
+  const groups = NAV_GROUPS.filter((group) => !group.platformAdminOnly || isPlatformAdmin);
 
   useEffect(() => {
     let disposed = false;
@@ -51,7 +54,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOp
         </div>
 
         <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
-          {NAV_GROUPS.map((group, groupIndex) => (
+          {groups.map((group, groupIndex) => (
             <div key={group.label} className={cn(groupIndex > 0 && "mt-5")}>
               <p className={cn("mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", collapsed && "lg:sr-only")}>
                 {group.label}

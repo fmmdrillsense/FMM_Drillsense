@@ -385,3 +385,66 @@
   .ds-rig__progress { stroke-dashoffset: 0; }
   .ds-chart__actual { stroke-dashoffset: 0; }
 }
+
+/* ---------- Pricing ---------- */
+.ds-pricing { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+.ds-plan {
+  position: relative; display: flex; flex-direction: column; gap: 14px; padding: 28px 24px;
+  border: 1px solid var(--ds-line); border-radius: 8px; background: linear-gradient(180deg, rgba(14, 34, 56, 0.7), rgba(10, 26, 44, 0.5));
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.ds-plan:hover { transform: translateY(-4px); border-color: var(--ds-line-strong); box-shadow: 0 18px 40px -18px rgba(43, 212, 245, 0.35); }
+.ds-plan.is-featured { border-color: var(--ds-cyan); box-shadow: 0 0 0 1px rgba(43, 212, 245, 0.35), 0 24px 60px -24px rgba(43, 212, 245, 0.55); background: linear-gradient(180deg, rgba(16, 52, 84, 0.85), rgba(10, 26, 44, 0.6)); }
+.ds-plan__badge {
+  position: absolute; top: -12px; left: 24px; padding: 4px 10px; border-radius: 999px;
+  background: var(--ds-cyan); color: #04121f; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.ds-plan__name { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.ds-plan__tag { font-size: 14px; color: var(--ds-steel); min-height: 42px; }
+.ds-plan__price { display: flex; align-items: baseline; gap: 8px; }
+.ds-plan__price span { font-size: 40px; font-weight: 600; letter-spacing: -0.04em; }
+.ds-plan__price small { font-size: 13px; color: var(--ds-steel-dim); }
+.ds-plan__list { display: grid; gap: 10px; flex: 1; font-size: 14.5px; color: var(--ds-steel); padding-bottom: 8px; }
+.ds-plan__list li { display: flex; gap: 10px; align-items: flex-start; }
+.ds-plan__list svg { width: 16px; height: 16px; margin-top: 4px; flex: none; color: var(--ds-cyan); }
+.ds-pricing__note { margin-top: 24px; font-size: 14px; color: var(--ds-steel-dim); }
+
+/* ---------- Contact / lead form ---------- */
+.ds-contact { background: var(--ds-navy); border-top: 1px solid var(--ds-line); }
+.ds-contact__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 88px); align-items: start; }
+.ds-contact__points { margin-top: 28px; display: grid; gap: 12px; color: var(--ds-steel); }
+.ds-contact__points li { position: relative; padding-left: 22px; }
+.ds-contact__points li::before { content: ""; position: absolute; left: 0; top: 0.7em; width: 8px; height: 8px; border-radius: 50%; background: var(--ds-cyan); box-shadow: 0 0 12px var(--ds-cyan); }
+.ds-form { display: grid; gap: 16px; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--ds-line-strong); border-radius: 8px; background: rgba(5, 13, 24, 0.6); backdrop-filter: blur(6px); }
+.ds-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ds-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ds-steel); }
+.ds-form input, .ds-form select, .ds-form textarea {
+  width: 100%; padding: 11px 12px; border-radius: 4px; border: 1px solid var(--ds-line-strong);
+  background: rgba(14, 34, 56, 0.7); color: var(--ds-frost); font: inherit; font-size: 15px;
+}
+.ds-form input:focus, .ds-form select:focus, .ds-form textarea:focus { outline: 2px solid var(--ds-cyan); outline-offset: 1px; border-color: transparent; }
+.ds-form__error { color: #ff8a80; font-size: 14px; }
+.ds-form__fine { font-size: 12.5px; color: var(--ds-steel-dim); }
+.ds-form__fine a { color: var(--ds-cyan); }
+.ds-form--done h3 { font-size: 24px; font-weight: 600; }
+.ds-form--done p { margin-top: 8px; color: var(--ds-steel); }
+.ds-form .ds-btn:disabled { opacity: 0.7; cursor: progress; }
+
+/* ---------- Legal pages ---------- */
+.ds-legal { padding: calc(var(--ds-nav-h) + 56px) 0 96px; min-height: 80vh; }
+.ds-legal__grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
+.ds-legal__nav { position: sticky; top: calc(var(--ds-nav-h) + 24px); }
+.ds-legal__nav ul { margin-top: 14px; display: grid; gap: 4px; }
+.ds-legal__nav a { display: block; padding: 8px 12px; border-left: 2px solid var(--ds-line); color: var(--ds-steel); font-size: 14.5px; }
+.ds-legal__nav a:hover { color: var(--ds-frost); }
+.ds-legal__nav a.is-active { color: var(--ds-frost); border-left-color: var(--ds-cyan); background: rgba(43, 212, 245, 0.06); }
+.ds-legal__doc { max-width: 72ch; }
+.ds-legal__doc h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; letter-spacing: -0.03em; }
+.ds-legal__meta { margin-top: 10px; color: var(--ds-steel-dim); font-size: 14px; }
+.ds-legal__doc section { margin-top: 32px; }
+.ds-legal__doc h2 { font-size: 18px; font-weight: 600; color: var(--ds-frost); margin-bottom: 8px; }
+.ds-legal__doc p { color: var(--ds-steel); line-height: 1.75; }
+
+@media (max-width: 1100px) { .ds-pricing { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .ds-contact__grid, .ds-legal__grid { grid-template-columns: minmax(0, 1fr); } .ds-legal__nav { position: static; } }
+@media (max-width: 640px) { .ds-pricing, .ds-form__row { grid-template-columns: minmax(0, 1fr); } }
