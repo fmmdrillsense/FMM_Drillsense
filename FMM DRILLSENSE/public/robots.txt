@@ -1,0 +1,27 @@
+# FMM DrillSense
+# Public marketing and legal pages are crawlable. Signed-in app screens are not.
+User-agent: *
+Allow: /
+Allow: /pricing
+Allow: /legal/
+Disallow: /admin
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /wells
+Disallow: /monitor
+Disallow: /alerts
+Disallow: /risk
+Disallow: /well-control
+Disallow: /analytics
+Disallow: /optimization
+Disallow: /historical
+Disallow: /simulator
+Disallow: /calculators
+Disallow: /copilot
+Disallow: /guide
+Disallow: /settings
+Disallow: /organization
+Disallow: /team
+Disallow: /billing
+
+Sitemap: https://fmmdrillsense.vercel.app/sitemap.xml
