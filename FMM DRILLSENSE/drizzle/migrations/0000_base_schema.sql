@@ -138,7 +138,7 @@ CREATE TABLE public.platform_config (
   created_date TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   company_name TEXT NOT NULL DEFAULT 'DrillSense',
-  access_code TEXT NOT NULL DEFAULT 'DRILL2026',
+  access_code TEXT NOT NULL DEFAULT '',
   welcome_message TEXT,
   thresholds TEXT,
   ai_config TEXT,
