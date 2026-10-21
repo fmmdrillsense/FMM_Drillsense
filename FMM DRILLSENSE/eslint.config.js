@@ -21,6 +21,8 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }]
     }
   },
+  // Deno edge functions parse untyped third-party JSON, so explicit any is accepted there.
+  { files: ["supabase/functions/**/*.ts"], rules: { "@typescript-eslint/no-explicit-any": "off" } },
   eslintPluginPrettier,
   { rules: { "prettier/prettier": "off" } }
 );

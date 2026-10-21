@@ -3,8 +3,10 @@ import { detectBreaches, DEFAULT_THRESHOLDS } from "./useThresholdAlerts";
 
 describe("threshold alert detection", () => {
   it("detects both positive and negative flow imbalance", () => {
-    expect(detectBreaches({ flowDelta: 30 }, null).some((item) => item.param === "flow_delta")).toBe(true);
-    expect(detectBreaches({ flowDelta: -30 }, null).some((item) => item.param === "flow_delta")).toBe(true);
+    // flowDelta is in L/min and is converted to GPM; 100 L/min is about 26 GPM, above the 20 GPM threshold.
+    expect(detectBreaches({ flowDelta: 100 }, null).some((item) => item.param === "flow_delta")).toBe(true);
+    expect(detectBreaches({ flowDelta: -100 }, null).some((item) => item.param === "flow_delta")).toBe(true);
+    expect(detectBreaches({ flowDelta: 30 }, null).some((item) => item.param === "flow_delta")).toBe(false);
   });
   it("detects pit losses as well as gains", () => {
     expect(detectBreaches({ pitVol: 11 }, { pitVol: 10 }).find((item) => item.param === "pit_volume").type).toBe("pit_gain");

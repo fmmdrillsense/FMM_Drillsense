@@ -13,7 +13,7 @@ export default function LiveSourceViewer({ connection }) {
   const handleError = () => { setLoading(false); setError(true); };
   const handleRefresh = () => {
     setLoading(true); setError(false);
-    if (iframeRef.current) iframeRef.current.src = iframeRef.current.src;
+    if (iframeRef.current) iframeRef.current.setAttribute("src", iframeRef.current.getAttribute("src") || "");
   };
 
   const displayUrl = connection.url || connection.endpoint;
