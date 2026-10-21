@@ -4,17 +4,19 @@ import "@/components/home/home.css";
 import HomeNav from "@/components/home/HomeNav";
 import HomeFooter from "@/components/home/HomeFooter";
 import { LEGAL_DOCS, LEGAL_ORDER, LEGAL_VERSION } from "@/lib/legalContent";
+import usePageMeta from "@/lib/usePageMeta";
 
 /** Public legal pages: /legal/terms, /legal/privacy, /legal/aup, /legal/safety, /legal/dpa */
 export default function Legal() {
   const { doc } = useParams();
   const content = LEGAL_DOCS[doc];
+  usePageMeta({
+    title: content ? `${content.title} · FMM DrillSense` : undefined,
+    description: content?.summary,
+    path: `/legal/${doc}`,
+  });
   useEffect(() => {
-    if (!content) return undefined;
-    const previous = document.title;
-    document.title = `${content.title} · FMM DrillSense`;
-    window.scrollTo(0, 0);
-    return () => { document.title = previous; };
+    if (content) window.scrollTo(0, 0);
   }, [content]);
   if (!content) return <Navigate to="/legal/terms" replace />;
 
