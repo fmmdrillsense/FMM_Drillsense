@@ -106,7 +106,7 @@ export default function TopBar({ onOpenMenu }) {
   const criticalCount = activeAlerts.filter((alert) => alert.severity === "critical" || alert.severity === "emergency").length;
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-white px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-white/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <button
         type="button"
         onClick={onOpenMenu}

@@ -12,7 +12,7 @@ export default function WellStatusCard({ well }) {
   const progress = current != null && target ? Math.min(100, Math.max(0, (current / target) * 100)) : null;
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div className="panel p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold text-foreground">{well.name}</h3>

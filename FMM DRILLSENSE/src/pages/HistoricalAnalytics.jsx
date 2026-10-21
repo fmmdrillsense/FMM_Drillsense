@@ -13,7 +13,7 @@ function buildWellRows(records, wells) { const names = new Map(wells.map((w) => 
 
 function Panel({ title, description, children }) {
   return (
-    <section className="rounded-lg border border-border bg-card">
+    <section className="panel">
       <header className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
@@ -55,7 +55,7 @@ export default function HistoricalAnalytics() {
       />
 
       {isLoading ? (
-        <div className="rounded-lg border border-border bg-card py-16 text-center text-sm text-muted-foreground">Loading stored drilling records…</div>
+        <div className="panel py-16 text-center text-sm text-muted-foreground">Loading stored drilling records…</div>
       ) : isError ? (
         <div role="alert" className="rounded-lg border border-critical/30 bg-critical/5 py-16 text-center text-sm text-critical">Drilling records could not be loaded: {error?.message || "unknown error"}</div>
       ) : (
@@ -74,7 +74,7 @@ export default function HistoricalAnalytics() {
                     <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="well" tick={AXIS_TICK} stroke={AXIS_STROKE} interval={0} />
                     <YAxis tick={AXIS_TICK} stroke={AXIS_STROKE} width={48} label={{ value: "ft/hr", angle: -90, position: "insideLeft", style: { fill: "#4B5563", fontSize: 12 } }} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#F3F4F6" }} formatter={(value) => [`${formatNumber(value, 1) ?? "Unavailable"} ft/hr`, "Average ROP"]} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#EAF4FA" }} formatter={(value) => [`${formatNumber(value, 1) ?? "Unavailable"} ft/hr`, "Average ROP"]} />
                     <Bar dataKey="avgRop" name="Average ROP (ft/hr)" fill={CHART_COLORS.blue} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>

@@ -110,11 +110,11 @@ export default function Alerts() {
 
       <div className="space-y-3">
         {isLoading ? (
-          <div className="rounded-lg border border-border bg-card py-16 text-center text-sm text-muted-foreground">Loading alerts…</div>
+          <div className="panel py-16 text-center text-sm text-muted-foreground">Loading alerts…</div>
         ) : isError ? (
           <div className="rounded-lg border border-critical/30 bg-critical/5 py-16 text-center text-sm text-critical">Alerts could not be loaded: {error?.message || "unknown error"}</div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card py-16 text-center">
+          <div className="panel py-16 text-center">
             <ShieldCheck className="mx-auto mb-3 h-6 w-6 text-gray-400" aria-hidden="true" />
             <p className="text-sm font-medium text-foreground">No alerts match these filters</p>
             <p className="mt-1 text-sm text-muted-foreground">Change the status tab, severity or search term.</p>

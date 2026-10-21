@@ -6,7 +6,16 @@ module.exports = {
     extend: {
       fontFamily: { inter: ["var(--font-inter)"], mono: ["var(--font-mono)"] },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
+      boxShadow: {
+        panel: "0 1px 2px rgba(11, 60, 93, 0.04), 0 10px 28px -16px rgba(11, 60, 93, 0.18)",
+        lift: "0 1px 2px rgba(11, 60, 93, 0.06), 0 18px 36px -18px rgba(11, 60, 93, 0.30)",
+        glow: "0 0 0 1px rgba(43, 212, 245, 0.35), 0 0 24px -4px rgba(43, 212, 245, 0.45)",
+      },
       colors: {
+        gray: { 50: "#F4F8FB", 100: "#EAF1F6", 200: "#D6E3EC", 300: "#B7CCDA", 400: "#8AA5B8", 500: "#5F7F95", 600: "#46657B", 700: "#314C61", 800: "#1D3649", 900: "#0E2436" },
+        slate: { 50: "#F4F8FB", 100: "#EAF1F6", 200: "#D6E3EC", 300: "#B7CCDA", 400: "#8AA5B8", 500: "#5F7F95", 600: "#46657B", 700: "#314C61", 800: "#1D3649", 900: "#0E2436" },
+        canvas: "hsl(var(--canvas))",
+        sea: { deep: "#0B3C5D", ink: "#061A2E", glow: "#2BD4F5" },
         background: "hsl(var(--background))", foreground: "hsl(var(--foreground))",
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
         popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },

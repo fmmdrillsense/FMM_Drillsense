@@ -9,7 +9,7 @@ import { shouldAbstain } from "@/lib/decisionRecord";
 
 function Step({ title, description, children }) {
   return (
-    <section className="rounded-lg border border-border bg-card">
+    <section className="panel">
       <header className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}

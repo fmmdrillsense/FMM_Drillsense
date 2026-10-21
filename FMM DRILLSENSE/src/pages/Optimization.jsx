@@ -81,11 +81,11 @@ export default function Optimization() {
       {updateError && <div role="alert" className="rounded-md border border-critical/30 bg-critical/5 px-4 py-3 text-sm text-critical">{updateError}</div>}
 
       {loading ? (
-        <div className="rounded-lg border border-border bg-card py-16 text-center text-sm text-muted-foreground">Loading recommendations…</div>
+        <div className="panel py-16 text-center text-sm text-muted-foreground">Loading recommendations…</div>
       ) : loadError ? (
         <div role="alert" className="rounded-lg border border-critical/30 bg-critical/5 py-16 text-center text-sm text-critical">{loadError}</div>
       ) : visible.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card py-16 text-center">
+        <div className="panel py-16 text-center">
           <Gauge className="mx-auto mb-3 h-6 w-6 text-gray-400" aria-hidden="true" />
           <p className="text-sm font-medium text-foreground">No recommendations in this view</p>
           <p className="mt-1 text-sm text-muted-foreground">{isLive ? "Recommendations appear when live measurements cross the review rules." : "Connect a live data source to generate reviewable recommendations."}</p>
@@ -97,7 +97,7 @@ export default function Optimization() {
             const status = statusConfig[opt.status] || statusConfig.pending;
             const Icon = status.icon;
             return (
-              <article key={opt.id} className="rounded-lg border border-border bg-card p-4 sm:p-5">
+              <article key={opt.id} className="panel p-4 sm:p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Recommendation · {type.label}</p>

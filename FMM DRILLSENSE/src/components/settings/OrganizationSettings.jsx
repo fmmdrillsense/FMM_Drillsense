@@ -49,7 +49,7 @@ export default function OrganizationSettings() {
   };
 
   return (
-    <section className="rounded-lg border border-border bg-card">
+    <section className="panel">
       <header className="border-b border-border px-5 py-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <Building2 className="h-4 w-4 text-gray-500" aria-hidden="true" /> Organization

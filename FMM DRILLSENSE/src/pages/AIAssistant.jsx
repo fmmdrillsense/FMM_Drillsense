@@ -262,11 +262,12 @@ export default function AIAssistant() {
 
   return (
     <NoConnectionGate>
-    <div className="flex flex-col h-[calc(100vh-120px)]">
+    <div className="flex flex-col h-[calc(100vh-150px)]">
       {/* Header */}
       <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">AI Drilling Copilot</h1>
+          <span className="sea-bar mb-3" aria-hidden="true" />
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">AI Drilling Copilot</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Conversational AI drilling engineer • Available 24/7</p>
         </div>
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 border border-primary/20">

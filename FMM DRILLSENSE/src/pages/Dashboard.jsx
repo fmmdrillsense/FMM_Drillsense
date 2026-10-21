@@ -71,13 +71,13 @@ function useNow(intervalMs = 5000) {
 function DataSourceStatus({ isConnected, connection, fetchStatus, fetchError, lastSampleAt, sampleCount, stale, now }) {
   if (!isConnected) {
     return (
-      <div className="flex w-full flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:w-auto sm:min-w-[320px]">
+      <div className="sea-tile flex w-full flex-col gap-3 p-4 sm:w-auto sm:min-w-[320px]">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-gray-400" aria-hidden="true" />
-          <span className="text-sm font-medium text-foreground">No data source connected</span>
+          <span className="h-2 w-2 rounded-full bg-white/50" aria-hidden="true" />
+          <span className="text-sm font-medium">No data source connected</span>
         </div>
-        <p className="text-xs text-muted-foreground">Live KPIs and trends stay unavailable until a source is connected.</p>
-        <Link to="/monitor" className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
+        <p className="text-xs text-white/65">Live KPIs and trends stay unavailable until a source is connected.</p>
+        <Link to="/monitor" className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-sea-glow px-3 text-sm font-semibold text-sea-ink transition hover:brightness-110">
           <Plug className="h-4 w-4" aria-hidden="true" /> Connect data source
         </Link>
       </div>
@@ -85,35 +85,46 @@ function DataSourceStatus({ isConnected, connection, fetchStatus, fetchError, la
   }
   const status = stale && fetchStatus === "live" ? { label: "Data stale", dot: "bg-warning" } : STATUS_COPY[fetchStatus] || STATUS_COPY.idle;
   return (
-    <div className="w-full rounded-lg border border-border bg-card p-4 sm:w-auto sm:min-w-[320px]">
+    <div className="sea-tile w-full p-4 sm:w-auto sm:min-w-[320px]">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span className={cn("h-2 w-2 flex-shrink-0 rounded-full", status.dot)} aria-hidden="true" />
-          <span className="truncate text-sm font-medium text-foreground">{connection?.sourceName || connection?.sourceId || "Data source"}</span>
+          <span className={cn("h-2 w-2 flex-shrink-0 rounded-full", status.dot, fetchStatus === "live" && "animate-pulse-glow shadow-[0_0_10px_2px_rgba(34,197,94,0.6)]")} aria-hidden="true" />
+          <span className="truncate text-sm font-medium">{connection?.sourceName || connection?.sourceId || "Data source"}</span>
         </div>
-        <span className="text-xs font-medium text-muted-foreground">{status.label}</span>
+        <span className="text-xs font-medium text-white/70">{status.label}</span>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-        <dt className="text-muted-foreground">Last sample</dt>
-        <dd className="text-right font-medium text-foreground">{lastSampleAt ? formatAge(lastSampleAt, now) : "None yet"}</dd>
-        <dt className="text-muted-foreground">Samples this session</dt>
-        <dd className="text-right font-mono font-medium text-foreground">{sampleCount}</dd>
+        <dt className="text-white/55">Last sample</dt>
+        <dd className="text-right font-medium">{lastSampleAt ? formatAge(lastSampleAt, now) : "None yet"}</dd>
+        <dt className="text-white/55">Samples this session</dt>
+        <dd className="text-right font-mono font-medium">{sampleCount}</dd>
         {connection?.wellName && (
           <>
-            <dt className="text-muted-foreground">Well</dt>
-            <dd className="truncate text-right font-medium text-foreground">{connection.wellName}</dd>
+            <dt className="text-white/55">Well</dt>
+            <dd className="truncate text-right font-medium">{connection.wellName}</dd>
           </>
         )}
       </dl>
-      {fetchError && fetchStatus !== "live" && <p className="mt-2 text-xs text-critical">{fetchError}</p>}
+      {fetchError && fetchStatus !== "live" && <p className="mt-2 text-xs text-red-300">{fetchError}</p>}
+    </div>
+  );
+}
+
+function HeroStat({ label, value, note, tone }) {
+  const missing = value === null || value === undefined;
+  return (
+    <div className="sea-tile p-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60">{label}</p>
+      <p className={cn("mt-2 font-mono text-[2rem] font-semibold leading-none", tone === "critical" ? "text-red-300" : tone === "warning" ? "text-amber-300" : "sea-glow-text")}>{missing ? "—" : value}</p>
+      <p className="mt-2 truncate text-xs text-white/60">{note}</p>
     </div>
   );
 }
 
 function Panel({ title, action, children, className }) {
   return (
-    <section className={cn("rounded-lg border border-border bg-card", className)}>
-      <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+    <section className={cn("panel", className)}>
+      <header className="panel-header">
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         {action}
       </header>
@@ -146,55 +157,53 @@ export default function Dashboard() {
   const operationalCount = (query, value) => (query.isError ? null : query.isLoading ? null : value);
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Command Center</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Drilling operations overview. Measured values come from the connected source; alerts and wells come from your organization's records.
-          </p>
+    <div className="mx-auto w-full max-w-[1600px] space-y-8">
+      <section className="sea-hero p-6 sm:p-8" aria-labelledby="cc-title">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-sea-glow">Command Center</p>
+            <h1 id="cc-title" className="mt-3 max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              {connection?.wellName ? connection.wellName : "Your drilling operations, at a glance."}
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70">
+              Measured values come from the connected source; alerts and wells come from your organization's records.
+            </p>
+          </div>
+          <DataSourceStatus
+            isConnected={isConnected}
+            connection={connection}
+            fetchStatus={fetchStatus}
+            fetchError={fetchError}
+            lastSampleAt={lastSampleAt}
+            sampleCount={dataHistory.length}
+            stale={stale}
+            now={now}
+          />
         </div>
-        <DataSourceStatus
-          isConnected={isConnected}
-          connection={connection}
-          fetchStatus={fetchStatus}
-          fetchError={fetchError}
-          lastSampleAt={lastSampleAt}
-          sampleCount={dataHistory.length}
-          stale={stale}
-          now={now}
-        />
-      </div>
-
-      <section aria-labelledby="ops-summary" className="space-y-3">
-        <h2 id="ops-summary" className="sr-only">Operational summary</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <KpiCard
-            title="Wells in progress"
+        <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <HeroStat
+            label="Wells in progress"
             value={operationalCount(wellsQuery, activeWells.length)}
-            icon={Drill}
-            meta={wellsQuery.isError ? "Could not load wells" : wellsQuery.isLoading ? "Loading…" : `${wells.length} wells on record · drilling or tripping`}
+            note={wellsQuery.isError ? "Could not load wells" : wellsQuery.isLoading ? "Loading…" : `${wells.length} on record · drilling or tripping`}
           />
-          <KpiCard
-            title="Active alerts"
+          <HeroStat
+            label="Active alerts"
             value={operationalCount(alertsQuery, alerts.length)}
-            icon={AlertTriangle}
-            variant={alerts.length > 0 && criticalAlerts.length === 0 ? "warning" : "default"}
-            meta={alertsQuery.isError ? "Could not load alerts" : alertsQuery.isLoading ? "Loading…" : "Status: active"}
+            tone={alerts.length > 0 && criticalAlerts.length === 0 ? "warning" : undefined}
+            note={alertsQuery.isError ? "Could not load alerts" : alertsQuery.isLoading ? "Loading…" : "Detections awaiting review"}
           />
-          <KpiCard
-            title="Critical / emergency"
+          <HeroStat
+            label="Critical / emergency"
             value={operationalCount(alertsQuery, criticalAlerts.length)}
-            icon={ShieldAlert}
-            variant={criticalAlerts.length > 0 ? "critical" : "default"}
-            meta={criticalAlerts.length > 0 ? "Requires engineer review" : "None active"}
+            tone={criticalAlerts.length > 0 ? "critical" : undefined}
+            note={criticalAlerts.length > 0 ? "Requires engineer review" : "None active"}
           />
         </div>
       </section>
 
       <section aria-labelledby="live-kpis" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="live-kpis" className="text-base font-semibold text-foreground">Live drilling parameters</h2>
+          <h2 id="live-kpis" className="text-lg font-semibold tracking-tight text-foreground">Live drilling parameters</h2>
           <p className="text-xs text-muted-foreground">
             {isOpenLab || !isConnected ? "Metric units" : "Units as reported by the source"} · {freshness}
           </p>
@@ -214,17 +223,17 @@ export default function Dashboard() {
 
       <section aria-labelledby="trends" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="trends" className="text-base font-semibold text-foreground">Drilling trends</h2>
+          <h2 id="trends" className="text-lg font-semibold tracking-tight text-foreground">Drilling trends</h2>
           <p className="text-xs text-muted-foreground">
             {dataHistory.length > 1 ? `This session · ${dataHistory.length} samples over ~${sessionMinutes} min` : "Session trend appears after the first samples arrive"}
           </p>
         </div>
         {!isConnected ? (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-14 text-center">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-input bg-card px-6 py-14 text-center">
             <Activity className="mb-3 h-6 w-6 text-gray-400" aria-hidden="true" />
             <p className="text-sm font-medium text-foreground">No live trend data</p>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">Connect a drilling data source to plot ROP, WOB, standpipe pressure and flow from real measurements.</p>
-            <Link to="/monitor" className="mt-4 inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-foreground hover:bg-secondary">
+            <Link to="/monitor" className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
               Open Live Monitor <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -269,16 +278,18 @@ export default function Dashboard() {
         </Panel>
 
         <Panel title="Shortcuts">
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
+          <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-1">
             {SHORTCUTS.map((shortcut) => (
               <li key={shortcut.path}>
-                <Link to={shortcut.path} className="group flex items-center gap-3 rounded-md border border-border px-3 py-2.5 hover:border-primary/40 hover:bg-accent">
-                  <shortcut.icon className="h-4 w-4 flex-shrink-0 text-gray-500 group-hover:text-primary" aria-hidden="true" />
+                <Link to={shortcut.path} className="group flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-all hover:-translate-y-0.5 hover:border-sea-glow/60 hover:shadow-lift">
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-accent text-primary transition-colors group-hover:bg-primary group-hover:text-sea-glow">
+                    <shortcut.icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium text-foreground">{shortcut.label}</span>
                     <span className="block truncate text-xs text-muted-foreground">{shortcut.description}</span>
                   </span>
-                  <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-primary" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 text-gray-400 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
                 </Link>
               </li>
             ))}

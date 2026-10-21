@@ -18,7 +18,7 @@ export const CHART_COLORS = {
   blue: SEA.blue,
   charcoal: SEA.abyss,
   slate: SEA.light,
-  teal: "#0E7490",
+  teal: "#0E9FC4",
   violet: SEA.deep,
   amber: "#B45309",
   red: "#DC2626",
@@ -33,8 +33,8 @@ export const AXIS_STROKE = SEA.light;
 export const TOOLTIP_STYLE = {
   background: "#FFFFFF",
   border: `1px solid ${SEA.pale}`,
-  borderRadius: 6,
-  boxShadow: "0 4px 12px rgba(11, 60, 93, 0.12)",
+  borderRadius: 10,
+  boxShadow: "0 12px 32px -8px rgba(11, 60, 93, 0.28)",
   color: SEA.abyss,
   fontSize: 12,
 };
@@ -97,10 +97,10 @@ export function PillTick(props) {
   return createElement(
     "g",
     { transform: `translate(${x},${y + offsetY})` },
-    createElement("rect", { x: left, y: -height / 2, width, height, rx: 4, fill: SEA.blue }),
+    createElement("rect", { x: left, y: -height / 2, width, height, rx: 6, fill: SEA.mist, stroke: SEA.pale }),
     createElement(
       "text",
-      { x: left + width / 2, y: 0, textAnchor: "middle", dominantBaseline: "central", fill: "#FFFFFF", fontSize, fontWeight: 700, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+      { x: left + width / 2, y: 0, textAnchor: "middle", dominantBaseline: "central", fill: SEA.abyss, fontSize, fontWeight: 600, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
       text
     )
   );

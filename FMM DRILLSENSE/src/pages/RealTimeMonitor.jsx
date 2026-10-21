@@ -239,7 +239,8 @@ export default function RealTimeMonitor() {
       {/* ── Page Header ──────────────────────────────────────────────── */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">Live Monitor</h1>
+          <span className="sea-bar mb-3" aria-hidden="true" />
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">Live Monitor</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {isLive
               ? `Streaming from ${connection?.sourceName} in real time`

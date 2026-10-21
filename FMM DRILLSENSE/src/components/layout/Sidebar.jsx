@@ -1,24 +1,121 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Activity, ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
 import db from "@/lib/db";
 import { cn } from "@/lib/utils";
-import { useIsPlatformAdmin } from "@/lib/platform";
+import { BrandGlyph } from "@/components/home/BrandMark";
 import { NAV_GROUPS, isActivePath } from "./navigation";
+import { useIsPlatformAdmin } from "@/lib/platform";
 
+// Deep-sea navigation rail. Light text on deep blue, with the homepage cyan used only as the "light" on the active item.
 export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOpen = false, onCloseMobile }) {
   const location = useLocation();
   const [user, setUser] = useState(null);
   const { data: isPlatformAdmin } = useIsPlatformAdmin();
-  useEffect(() => { let disposed = false; db.auth.me().then((profile) => { if (!disposed) setUser(profile); }).catch(() => {}); return () => { disposed = true; }; }, []);
-  const signOut = () => db.auth.logout("/login").catch(() => { window.location.href = "/login"; });
   const groups = NAV_GROUPS.filter((group) => !group.platformAdminOnly || isPlatformAdmin);
-  return <>
-    <div aria-hidden="true" onClick={onCloseMobile} className={cn("fixed inset-0 z-40 bg-gray-900/30 transition-opacity lg:hidden", mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")} />
-    <aside aria-label="Main navigation" className={cn("fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-white transition-[transform,width] duration-200 lg:translate-x-0", mobileOpen ? "translate-x-0" : "-translate-x-full", collapsed ? "lg:w-[72px]" : "lg:w-64")}>
-      <div className={cn("flex h-14 flex-shrink-0 items-center gap-3 border-b border-border px-4", collapsed && "lg:justify-center lg:px-0")}><div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"><Activity className="h-4 w-4" aria-hidden="true" /></div><div className={cn("min-w-0 leading-tight", collapsed && "lg:hidden")}><p className="truncate text-sm font-semibold text-foreground">FMM DrillSense</p><p className="truncate text-xs text-muted-foreground">Drilling operations</p></div><button type="button" onClick={onCloseMobile} className="ml-auto rounded-md p-2 text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden" aria-label="Close navigation"><X className="h-4 w-4" /></button></div>
-      <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">{groups.map((group, groupIndex) => <div key={group.label} className={cn(groupIndex > 0 && "mt-5")}><p className={cn("mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", collapsed && "lg:sr-only")}>{group.label}</p>{collapsed && groupIndex > 0 && <div className="mx-3 mb-2 hidden border-t border-border lg:block" aria-hidden="true" />}<ul className="space-y-0.5">{group.items.map((item) => { const active = isActivePath(location.pathname, item.path); const Icon = item.icon; return <li key={item.path}><Link to={item.path} title={collapsed ? item.label : undefined} aria-current={active ? "page" : undefined} className={cn("relative flex h-9 items-center gap-3 rounded-md px-3 text-sm transition-colors", collapsed && "lg:justify-center lg:px-0", active ? "bg-accent font-medium text-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r before:bg-primary" : "text-gray-700 hover:bg-secondary hover:text-foreground")}><Icon className={cn("h-[18px] w-[18px] flex-shrink-0", active ? "text-primary" : "text-gray-500")} aria-hidden="true" /><span className={cn("truncate", collapsed && "lg:sr-only")}>{item.label}</span></Link></li>; })}</ul></div>)}</nav>
-      <div className="flex-shrink-0 border-t border-border p-3">{user && <div className={cn("mb-2 min-w-0 px-3", collapsed && "lg:hidden")}><p className="truncate text-sm font-medium text-foreground">{user.full_name || user.email}</p><p className="truncate text-xs text-muted-foreground">{isPlatformAdmin ? "Platform administrator" : "Engineer"} · {user.email}</p></div>}<div className={cn("flex items-center gap-1", collapsed && "lg:flex-col")}><button type="button" onClick={signOut} title="Sign out" className={cn("flex h-9 flex-1 items-center gap-2 rounded-md px-3 text-sm text-gray-700 hover:bg-secondary hover:text-foreground", collapsed && "lg:w-full lg:flex-none lg:justify-center lg:px-0")}><LogOut className="h-4 w-4" aria-hidden="true" /><span className={cn(collapsed && "lg:sr-only")}>Sign out</span></button><button type="button" onClick={onToggleCollapsed} className="hidden h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground lg:flex" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}</button></div></div>
-    </aside>
-  </>;
+
+  useEffect(() => {
+    let disposed = false;
+    db.auth.me().then((profile) => { if (!disposed) setUser(profile); }).catch(() => {});
+    return () => { disposed = true; };
+  }, []);
+
+  const signOut = () => db.auth.logout("/login").catch(() => { window.location.href = "/login"; });
+  const initials = (user?.full_name || user?.email || "?").split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        onClick={onCloseMobile}
+        className={cn("fixed inset-0 z-40 bg-sea-ink/60 backdrop-blur-sm transition-opacity lg:hidden", mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")}
+      />
+      <aside
+        aria-label="Main navigation"
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-white/10 text-white transition-[transform,width] duration-200 lg:translate-x-0",
+          "bg-[radial-gradient(420px_240px_at_0%_0%,rgba(43,212,245,0.14),transparent_70%),linear-gradient(180deg,#061a2e_0%,#08263f_55%,#0a3252_100%)]",
+          mobileOpen ? "translate-x-0" : "-translate-x-full",
+          collapsed ? "lg:w-[76px]" : "lg:w-64"
+        )}
+      >
+        <div className={cn("flex h-16 flex-shrink-0 items-center gap-3 border-b border-white/10 px-5", collapsed && "lg:justify-center lg:px-0")}>
+          <BrandGlyph className="h-8 w-8 flex-shrink-0 text-white" />
+          <div className={cn("min-w-0 leading-none", collapsed && "lg:hidden")}>
+            <p className="font-mono text-[10px] tracking-[0.3em] text-white/50">FMM</p>
+            <p className="mt-1 truncate text-[17px] font-semibold tracking-tight">DrillSense</p>
+          </div>
+          <button type="button" onClick={onCloseMobile} className="ml-auto rounded-md p-2 text-white/70 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close navigation">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <nav aria-label="Primary" className="sea-scroll flex-1 overflow-y-auto px-3 py-5">
+          {groups.map((group, groupIndex) => (
+            <div key={group.label} className={cn(groupIndex > 0 && "mt-6")}>
+              <p className={cn("mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/40", collapsed && "lg:sr-only")}>{group.label}</p>
+              {collapsed && groupIndex > 0 && <div className="mx-3 mb-3 hidden border-t border-white/10 lg:block" aria-hidden="true" />}
+              <ul className="space-y-1">
+                {group.items.map((item) => {
+                  const active = isActivePath(location.pathname, item.path);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.path}>
+                      <Link
+                        to={item.path}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition-all duration-150",
+                          collapsed && "lg:justify-center lg:px-0",
+                          active
+                            ? "bg-white/[0.09] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+                            : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+                        )}
+                      >
+                        {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-sea-glow shadow-[0_0_12px_2px_rgba(43,212,245,0.7)]" aria-hidden="true" />}
+                        <Icon className={cn("h-[18px] w-[18px] flex-shrink-0 transition-colors", active ? "text-sea-glow" : "text-white/50 group-hover:text-white/90")} aria-hidden="true" />
+                        <span className={cn("truncate", collapsed && "lg:sr-only")}>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="flex-shrink-0 border-t border-white/10 p-3">
+          {user && (
+            <div className={cn("mb-2 flex items-center gap-3 rounded-lg bg-white/[0.05] p-2.5", collapsed && "lg:justify-center lg:bg-transparent lg:p-0")}>
+              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sea-glow to-[#1d8fb5] text-xs font-bold text-sea-ink" aria-hidden="true">{initials}</span>
+              <div className={cn("min-w-0", collapsed && "lg:hidden")}>
+                <p className="truncate text-[13px] font-medium">{user.full_name || user.email}</p>
+                <p className="truncate text-[11px] text-white/50">{isPlatformAdmin ? "Platform administrator" : user.role === "admin" ? "Administrator" : "Engineer"}</p>
+              </div>
+            </div>
+          )}
+          <div className={cn("flex items-center gap-1", collapsed && "lg:flex-col")}>
+            <button
+              type="button"
+              onClick={signOut}
+              title="Sign out"
+              className={cn("flex h-9 flex-1 items-center gap-2 rounded-lg px-3 text-[13px] text-white/65 hover:bg-white/[0.07] hover:text-white", collapsed && "lg:w-full lg:flex-none lg:justify-center lg:px-0")}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span className={cn(collapsed && "lg:sr-only")}>Sign out</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              className="hidden h-9 w-9 items-center justify-center rounded-lg text-white/50 hover:bg-white/[0.07] hover:text-white lg:flex"
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
 }

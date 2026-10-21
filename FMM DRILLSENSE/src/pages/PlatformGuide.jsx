@@ -144,19 +144,19 @@ export default function PlatformGuide() {
       <div className="flex-1 min-w-0 space-y-3 pb-20">
 
         {/* Hero */}
-        <div className="rounded-2xl border border-primary/30 bg-primary/5 p-7 mb-5">
+        <div className="sea-hero p-7 mb-5">
           <div className="flex items-center gap-3 mb-2">
-            <BookOpen className="w-6 h-6 text-primary" />
-            <h1 className="text-xl font-bold text-foreground">DrillSense Platform Guide</h1>
+            <BookOpen className="w-6 h-6 text-sea-glow" />
+            <h1 className="text-2xl font-semibold tracking-tight">DrillSense Platform Guide</h1>
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+          <p className="text-sm text-white/70 leading-relaxed max-w-2xl">
             Everything you need to know to use DrillSense — from connecting your first data source 
             to reading gauges, understanding alerts, and responding to emergencies.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {SECTIONS.slice(0, 5).map(s => (
               <button key={s.id} onClick={() => scrollTo(s.id)}
-                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors">
                 <s.icon className="w-3 h-3" /> {s.label}
               </button>
             ))}
@@ -250,18 +250,18 @@ export default function PlatformGuide() {
             means and which direction is dangerous.
           </p>
 
-          <div className="rounded-xl border border-border bg-black/60 p-3 max-w-sm">
-            <div className="text-[11px] text-muted-foreground flex justify-between mb-1">
+          <div className="rounded-xl border border-white/10 bg-sea-ink text-white p-3 max-w-sm">
+            <div className="text-[11px] text-white/60 flex justify-between mb-1">
               <span>Time:</span>
               <span className="font-mono text-primary font-bold">00:03:16</span>
             </div>
             <div className="space-y-0.5 text-[12px] font-mono">
-              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6]" /><span className="w-10 text-right">10</span><span>Main pump in (°C)</span></div>
-              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#a855f7]" /><span className="w-10 text-right">20</span><span>Fluid out (°C)</span></div>
-              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" /><span className="w-10 text-right">70.3</span><span>MWD annulus (°C)</span></div>
-              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#ec4899]" /><span className="w-10 text-right">68.8</span><span>MWD string (°C)</span></div>
+              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#2BD4F5]" /><span className="w-10 text-right">10</span><span>Main pump in (°C)</span></div>
+              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#3A8DC9]" /><span className="w-10 text-right">20</span><span>Fluid out (°C)</span></div>
+              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#1D6FA3]" /><span className="w-10 text-right">70.3</span><span>MWD annulus (°C)</span></div>
+              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-[#7FB3DA]" /><span className="w-10 text-right">68.8</span><span>MWD string (°C)</span></div>
             </div>
-            <p className="text-[10px] text-muted-foreground mt-2">↑ This is the exact readout style mirrored on every DrillSense chart.</p>
+            <p className="text-[10px] text-white/60 mt-2">Example of a multi-channel readout.</p>
           </div>
 
           <p className="text-sm font-semibold text-foreground pt-2">What every channel means</p>

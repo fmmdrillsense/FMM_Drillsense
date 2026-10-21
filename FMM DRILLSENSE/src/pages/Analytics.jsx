@@ -14,7 +14,7 @@ const dayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).pa
 
 function Panel({ title, description, children, className = "" }) {
   return (
-    <section className={`rounded-lg border border-border bg-card ${className}`}>
+    <section className={`panel ${className}`}>
       <header className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
@@ -76,7 +76,7 @@ export default function Analytics() {
       />
 
       {isLoading ? (
-        <div className="rounded-lg border border-border bg-card py-16 text-center text-sm text-muted-foreground">Loading alert records…</div>
+        <div className="panel py-16 text-center text-sm text-muted-foreground">Loading alert records…</div>
       ) : isError ? (
         <div role="alert" className="rounded-lg border border-critical/30 bg-critical/5 py-16 text-center text-sm text-critical">Alert records could not be loaded: {error?.message || "unknown error"}</div>
       ) : (
@@ -95,7 +95,7 @@ export default function Analytics() {
           </div>
 
           {total === 0 ? (
-            <div className="rounded-lg border border-border bg-card py-16 text-center">
+            <div className="panel py-16 text-center">
               <p className="text-sm font-medium text-foreground">No alert records yet</p>
               <p className="mt-1 text-sm text-muted-foreground">Charts populate once alerts are recorded from live monitoring.</p>
             </div>
@@ -107,7 +107,7 @@ export default function Analytics() {
                     <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="label" tick={AXIS_TICK} stroke={AXIS_STROKE} interval="preserveStartEnd" minTickGap={16} />
                     <YAxis allowDecimals={false} tick={AXIS_TICK} stroke={AXIS_STROKE} width={36} label={{ value: "Alerts", angle: -90, position: "insideLeft", style: { fill: "#4B5563", fontSize: 12 } }} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#F3F4F6" }} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#EAF4FA" }} />
                     <Legend verticalAlign="top" height={28} wrapperStyle={{ fontSize: 12 }} />
                     <Bar dataKey="recorded" name="Recorded" fill={CHART_COLORS.charcoal} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                     <Bar dataKey="false_alarm" name="Marked false alarm" fill={CHART_COLORS.amber} radius={[3, 3, 0, 0]} isAnimationActive={false} />
@@ -121,7 +121,7 @@ export default function Analytics() {
                     <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={AXIS_TICK} stroke={AXIS_STROKE} />
                     <YAxis type="category" dataKey="name" tick={AXIS_TICK} stroke={AXIS_STROKE} width={140} />
-                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#F3F4F6" }} formatter={(value) => [`${value} alerts (${pct(value, total)})`, "Count"]} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#EAF4FA" }} formatter={(value) => [`${value} alerts (${pct(value, total)})`, "Count"]} />
                     <Bar dataKey="count" name="Alerts" fill={CHART_COLORS.blue} radius={[0, 3, 3, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>

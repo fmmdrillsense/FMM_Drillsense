@@ -216,7 +216,8 @@ export default function AIRiskCenter() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">AI Risk Center</h1>
+          <span className="sea-bar mb-3" aria-hidden="true" />
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">AI Risk Center</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             Live data from <span className="text-primary font-medium">{connection?.sourceName}</span> • Real-time analysis
           </p>
@@ -236,7 +237,7 @@ export default function AIRiskCenter() {
             overallRisk >= 50 ? "bg-warning/20 border-warning/30 text-warning" :
             "bg-success/10 border-success/20 text-success"
           )}>
-            RISK: {overallRisk >= 75 ? "🔴 CRITICAL" : overallRisk >= 50 ? "🟡 HIGH" : "🟢 LOW"}
+            RISK: {overallRisk >= 75 ? "CRITICAL" : overallRisk >= 50 ? "HIGH" : "LOW"}
           </div>
         </div>
       </div>

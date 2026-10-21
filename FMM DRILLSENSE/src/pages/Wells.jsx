@@ -99,7 +99,7 @@ export default function Wells() {
         {!isLoading && !isError && <p className="text-sm text-muted-foreground">{filteredWells.length} of {wells.length} wells</p>}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <div className="overflow-hidden panel">
         <div className="overflow-x-auto">
           <Table className="min-w-[760px]">
             <TableHeader>
