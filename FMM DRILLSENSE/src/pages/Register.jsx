@@ -3,33 +3,43 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { authRedirect } from "@/lib/authRedirect";
 import { LEGAL_VERSION } from "@/lib/legalContent";
-import { Button } from "@/components/ui/button"; import { Input } from "@/components/ui/input"; import { Label } from "@/components/ui/label";
-import { UserPlus, Mail, Loader2, Building2 } from "lucide-react"; import AuthLayout from "@/components/AuthLayout"; import GoogleIcon from "@/components/GoogleIcon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Building2, Mail, Loader2, KeyRound } from "lucide-react";
+import AuthLayout from "@/components/AuthLayout";
 
-// Self-serve sign-up: every new customer gets a private workspace on a 14-day trial.
-// A colleague invited from Team > Invite joins that workspace by registering with the invited email.
+// Company account creation. The company email + password open the company account; the unique access code is what
+// the company's workers use (with their full name and role) to enter the workspace from any computer.
 export default function Register() {
-  const [fullName, setFullName] = useState("");
-  const [company, setCompany] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [form, setForm] = useState({ companyName: "", fullName: "", email: "", password: "", confirmPassword: "", accessCode: "", confirmCode: "" });
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    if (password !== confirmPassword) return setError("Passwords do not match");
-    if (!agreed) return setError("Please accept the Terms of Service and Privacy Policy to continue");
+    const code = form.accessCode.trim();
+    if (form.companyName.trim().length < 2) return setError("Enter the company name.");
+    if (form.password.length < 8) return setError("The company password must be at least 8 characters.");
+    if (form.password !== form.confirmPassword) return setError("Passwords do not match.");
+    if (code.length < 6 || code.length > 64) return setError("The company access code must be 6 to 64 characters.");
+    if (code !== form.confirmCode.trim()) return setError("Access codes do not match.");
+    if (code === form.password) return setError("Use a different value for the access code and the password.");
+    if (!agreed) return setError("Please accept the Terms of Service and Privacy Policy to continue.");
     setLoading(true);
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email, password,
-        options: { emailRedirectTo: authRedirect("/"), data: { full_name: fullName.trim() || email.split("@")[0], company: company.trim(), terms_version: LEGAL_VERSION } },
+        email: form.email.trim(),
+        password: form.password,
+        options: {
+          emailRedirectTo: authRedirect("/"),
+          // access_code is hashed into company_access_codes by the sign-up trigger and then removed from the account metadata.
+          data: { full_name: form.fullName.trim() || form.companyName.trim(), company: form.companyName.trim(), access_code: code, terms_version: LEGAL_VERSION },
+        },
       });
       if (signUpError) throw signUpError;
       if (data.session) window.location.href = authRedirect("/");
@@ -41,60 +51,45 @@ export default function Register() {
     }
   };
 
-  const handleGoogle = async () => {
-    setError("");
-    if (!agreed) return setError("Please accept the Terms of Service and Privacy Policy to continue");
-    setGoogleLoading(true);
-    try {
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: authRedirect("/") } });
-      if (oauthError) throw oauthError;
-    } catch (err) {
-      setError(err.message || "Google sign-up is not available. Check the Supabase provider configuration.");
-      setGoogleLoading(false);
-    }
-  };
-
-  const busy = loading || googleLoading;
-
   if (showConfirmation) {
     return (
-      <AuthLayout icon={Mail} title="Check your email" subtitle={`We sent a confirmation link to ${email}`}>
-        <p className="mb-6 text-sm text-muted-foreground">Click the link in the email to activate your account, then log in. Your 14-day trial starts now.</p>
-        <Button className="h-12 w-full font-medium" onClick={() => (window.location.href = authRedirect("/login"))}>Go to login</Button>
+      <AuthLayout icon={Mail} title="Check the company inbox" subtitle={`We sent a confirmation link to ${form.email}`}>
+        <p className="mb-6 text-sm text-muted-foreground">Open the link to activate the company account. After that, your staff can sign in with their full name, role, the company name, company email and your access code.</p>
+        <Button className="h-12 w-full font-medium" onClick={() => (window.location.href = authRedirect("/login"))}>Go to sign in</Button>
       </AuthLayout>
     );
   }
 
   return (
     <AuthLayout
-      icon={UserPlus}
-      title="Start your free trial"
-      subtitle="14 days · private workspace · no card required"
-      footer={<>Already have an account? <Link to="/login" className="font-medium text-primary hover:underline">Log in</Link></>}
+      icon={Building2}
+      title="Create your company account"
+      subtitle="Private company workspace · 14-day trial"
+      footer={<>Already registered? <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link></>}
     >
-      <Button variant="outline" className="mb-6 h-12 w-full text-sm font-medium" onClick={handleGoogle} disabled={busy} type="button">
-        <GoogleIcon className="mr-2 h-5 w-5" />{googleLoading ? "Connecting to Google..." : "Continue with Google"}
-      </Button>
-      <div className="relative mb-6">
-        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
-        <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-3 text-muted-foreground">or</span></div>
-      </div>
       {error && <div role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2"><Label htmlFor="full-name">Full name</Label><Input id="full-name" autoComplete="name" autoFocus value={fullName} onChange={(e) => setFullName(e.target.value)} className="h-12" required /></div>
-        <div className="space-y-2">
-          <Label htmlFor="company"><Building2 className="mr-1 inline h-3.5 w-3.5" />Company</Label>
-          <Input id="company" autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} className="h-12" placeholder="Leave blank if you were invited by a colleague" />
+        <div className="space-y-2"><Label htmlFor="company">Company name</Label><Input id="company" autoComplete="organization" autoFocus value={form.companyName} onChange={set("companyName")} className="h-12" required /></div>
+        <div className="space-y-2"><Label htmlFor="email">Company email</Label><Input id="email" type="email" autoComplete="email" placeholder="operations@company.com" value={form.email} onChange={set("email")} className="h-12" required /><p className="text-xs text-muted-foreground">Sign-in alerts for your company are sent here.</p></div>
+        <div className="space-y-2"><Label htmlFor="full-name">Your full name</Label><Input id="full-name" autoComplete="name" value={form.fullName} onChange={set("fullName")} className="h-12" required /></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="password">Company password</Label><Input id="password" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} className="h-12" minLength={8} required /></div>
+          <div className="space-y-2"><Label htmlFor="confirm">Confirm password</Label><Input id="confirm" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={set("confirmPassword")} className="h-12" minLength={8} required /></div>
         </div>
-        <div className="space-y-2"><Label htmlFor="email">Work email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12" required /></div>
-        <div className="space-y-2"><Label htmlFor="password">Password</Label><Input id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12" minLength={8} required /></div>
-        <div className="space-y-2"><Label htmlFor="confirm">Confirm password</Label><Input id="confirm" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="h-12" minLength={8} required /></div>
+        <div className="space-y-3 rounded-lg border border-border bg-secondary/50 p-4">
+          <p className="flex items-center gap-2 text-sm font-medium"><KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />Company access code</p>
+          <p className="text-xs text-muted-foreground">Your workers type this unique code to enter the company workspace. Only a scrambled copy is stored. You can change it later under Access Log.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2"><Label htmlFor="access-code">Access code</Label><Input id="access-code" type="password" autoComplete="off" value={form.accessCode} onChange={set("accessCode")} className="h-12" minLength={6} maxLength={64} required /></div>
+            <div className="space-y-2"><Label htmlFor="confirm-code">Confirm code</Label><Input id="confirm-code" type="password" autoComplete="off" value={form.confirmCode} onChange={set("confirmCode")} className="h-12" minLength={6} maxLength={64} required /></div>
+          </div>
+        </div>
         <label className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4" />
           <span>I agree to the <Link to="/legal/terms" target="_blank" className="text-primary hover:underline">Terms of Service</Link>, <Link to="/legal/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</Link> and <Link to="/legal/aup" target="_blank" className="text-primary hover:underline">Acceptable Use Policy</Link>, and understand DrillSense is decision support, not a certified well-control system.</span>
         </label>
-        <Button type="submit" className="h-12 w-full font-medium" disabled={busy}>
-          {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating workspace...</> : "Create account"}
+        <Button type="submit" className="h-12 w-full font-medium" disabled={loading}>
+          {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating company account...</> : "Create company account"}
         </Button>
       </form>
     </AuthLayout>
