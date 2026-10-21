@@ -2,21 +2,25 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
 import db from "@/lib/db";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { BrandGlyph } from "@/components/home/BrandMark";
 import { NAV_GROUPS, isActivePath } from "./navigation";
-import { useIsPlatformAdmin } from "@/lib/platform";
 
-// Deep-sea navigation rail. Light text on deep blue, with the homepage cyan used only as the "light" on the active item.
+// Deep-sea navigation rail for company workspaces. The admin platform has its own layout and never shows here.
 export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOpen = false, onCloseMobile }) {
   const location = useLocation();
   const [user, setUser] = useState(null);
-  const { data: isPlatformAdmin } = useIsPlatformAdmin();
-  const groups = NAV_GROUPS.filter((group) => !group.platformAdminOnly || isPlatformAdmin);
+  const [jobRole, setJobRole] = useState("");
+  const isCompanyAdmin = user?.role === "admin";
+  const groups = NAV_GROUPS
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.companyAdminOnly || isCompanyAdmin) }))
+    .filter((group) => group.items.length > 0);
 
   useEffect(() => {
     let disposed = false;
     db.auth.me().then((profile) => { if (!disposed) setUser(profile); }).catch(() => {});
+    supabase.auth.getUser().then(({ data }) => { if (!disposed) setJobRole(data?.user?.user_metadata?.job_role || ""); }).catch(() => {});
     return () => { disposed = true; };
   }, []);
 
@@ -91,7 +95,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOp
               <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sea-glow to-[#1d8fb5] text-xs font-bold text-sea-ink" aria-hidden="true">{initials}</span>
               <div className={cn("min-w-0", collapsed && "lg:hidden")}>
                 <p className="truncate text-[13px] font-medium">{user.full_name || user.email}</p>
-                <p className="truncate text-[11px] text-white/50">{isPlatformAdmin ? "Platform administrator" : user.role === "admin" ? "Administrator" : "Engineer"}</p>
+                <p className="truncate text-[11px] text-white/50">{jobRole || (isCompanyAdmin ? "Company account" : "Engineer")}</p>
               </div>
             </div>
           )}

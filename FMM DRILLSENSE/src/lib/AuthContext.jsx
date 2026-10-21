@@ -1,12 +1,13 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { authEventAction } from "@/lib/authEvents";
+import { recordCompanyLogin } from "@/lib/companyAuth";
 
 const AuthContext = createContext();
 
 async function loadProfile(authUser) {
   const { data: profile } = await supabase.from("profiles").select("role,full_name").eq("id", authUser.id).maybeSingle();
-  return { id: authUser.id, email: authUser.email, full_name: profile?.full_name || authUser.user_metadata?.full_name || authUser.email, role: profile?.role || "user" };
+  return { id: authUser.id, email: authUser.email, full_name: profile?.full_name || authUser.user_metadata?.full_name || authUser.email, role: profile?.role || "user", job_role: authUser.user_metadata?.job_role || "" };
 }
 
 export const AuthProvider = ({ children }) => {
@@ -38,6 +39,8 @@ export const AuthProvider = ({ children }) => {
         const next = await loadProfile(data.user);
         userIdRef.current = next.id;
         setUser(next); setIsAuthenticated(true); setAuthError(null);
+        // Company-account sign-ins (including Google) go to the permanent access log once per session.
+        recordCompanyLogin();
       }
     } catch (err) {
       // A network blip must not sign the user out or leave the loader spinning.
