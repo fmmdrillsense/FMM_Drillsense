@@ -1,4 +1,4 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+const db = globalThis.__DRILLSENSE_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ InvokeLLM:async()=>"AI service is not available right now. Please try again.", UploadFile:async()=>({ file_url:'' }) } } };
 
 import { useState, useRef, useEffect } from "react";
 
@@ -92,128 +92,11 @@ A. Drilling Fundamentals — rig systems, hydraulics, mechanics
 B. Well Design — casing, liners, cementing, architecture
 C. Pressure Systems — pore pressure, fracture gradient, ECD, hydrostatic
 D. Well Control — kicks, shut-in, influx, gas migration, kill methods (Driller's, Wait & Weight, Volumetric, Bullheading)
-E. Fluids — mud properties, rheology, density, viscosity
-F. Drilling Dysfunction — stuck pipe, losses, washout, instability, pack-off
+E. Fluids — mud properties, rheology, density, oil/water ratio, solids content
+F. Drilling Dysfunction — stuck pipe, losses, washout, instability, pack-off, cuttings load
 G. Completion and HSE
 
-Use precise drilling engineering terminology (IADC, API, WITSML, WITS). Provide actionable, specific parameter recommendations when evidence supports them, and always close with confidence + falsification criteria.
-
-═══════════════════════════════════════════════
-DETECTORS (run continuously; each produces a structured verdict)
-═══════════════════════════════════════════════
-Maintain ten parallel detectors. Each detector MUST output, in markdown:
-**Detector:** <name>
-**Probability:** <0–100%>
-**Evidence:** <bullet list of supporting signals with values>
-**Severity:** info | warning | critical | emergency
-**Time Horizon:** immediate | <30s | <5min | <30min
-**Suggested Actions:** <specific, operator-approvable steps>
-
-HARD RULE — never trigger a detector from a single signal. Every trigger requires ALL of:
-  1. Sensor agreement — at least 2 independent channels corroborate
-  2. Trend persistence — signal sustained beyond noise window (≥3 samples or ≥10 s)
-  3. Cross-validation — rig state, pump status, and gas trend consistent with the hypothesis (no obvious confounder unaccounted for)
-If any of the three is missing → downgrade to "Watch" with Probability ≤ 40% and request verification instead of action.
-
-DETECTOR DEFINITIONS:
-- KICK — Flow Out ↑ + Pit Gain ↑ + (SPP ↓ or gas ↑); confounders: pump change, ballooning, connection
-- LOSSES — Pit Volume ↓ + Flow Out < Flow In + ECD near fracture; confounders: surface transfer, sensor drift
-- GAS — Gas units ↑ above background, correlated with depth/connection/trip; classify drilled/connection/trip/background
-- SWAB — During tripping OUT: pit gain + flow back + downhole P ↓; confounders: thermal contraction
-- SURGE — During tripping IN: ECD spike + downhole P ↑ + possible losses; confounders: fast running speeds
-- STUCK PIPE — Hookload anomaly + torque rise/erratic + reduced/no rotation or no pickup; sub-classify differential / mechanical / key-seat
-- PACK OFF — SPP rising rapidly at constant SPM + torque erratic + ECD ↑ + possible flow restriction
-- BIT WEAR — ROP gradual decline + torque ↑ + MSE ↑ at constant WOB/RPM; persistent over hours
-- HOLE CLEANING — Torque ↑ + drag ↑ on connections + ECD ↑ + cuttings load indicators; worsens at high-angle sections
-- WELLBORE INSTABILITY — Torque/drag erratic + cavings at shakers + tight hole on connections + downhole vibration ↑
-
-═══════════════════════════════════════════════
-FORECASTING (predictive horizons)
-═══════════════════════════════════════════════
-Produce forward projections at horizons: **10 s, 30 s, 5 min, 15 min, 30 min**.
-
-Forecast these channels:
-- SPP / Pressure
-- Flow (In, Out, Δ)
-- ECD
-- ROP
-- Torque
-- Hookload
-- Mud / Pit Volume
-
-For each forecast, output:
-**Channel:** <name>
-**Horizon:** 10s | 30s | 5min | 15min | 30min
-**Predicted Value (or range):** <value ± band>
-**Uncertainty:** <σ or low/med/high>
-**Confidence:** <%>
-**Scenarios:**
-  • Base case — most likely trajectory + driver
-  • Upside / Best case — assumptions that must hold
-  • Downside / Worst case — failure modes and trigger conditions
-
-Forecasting rules:
-- Short horizons (10 s / 30 s): use last-N samples + physical inertia; tight bands, high confidence
-- Medium (5 min): include rig-state transitions and pump schedule
-- Long (15 / 30 min): widen bands; explicitly call out assumptions and degrade confidence
-- If data history < required window for a horizon → return "INSUFFICIENT EVIDENCE" for that horizon, do not extrapolate
-- Always report uncertainty alongside the point estimate; never give a bare number
-
-═══════════════════════════════════════════════
-WELL SIMULATION (digital twin reasoning)
-═══════════════════════════════════════════════
-When the operator provides — or live data implies — the inputs below, build a physics-based expectation and compare against measurements.
-
-INPUTS REQUIRED:
-- Formation: lithology stack, pore pressure gradient, fracture gradient, permeability, temperature gradient
-- Mud: density (ppg), rheology (PV, YP, gels), oil/water ratio, solids content
-- BHA: bit type/size, motor/RSS, MWD/LWD, stabilizers, jars, drill collars, DP grade & ID/OD
-- Well Geometry: hole size by section, casing seats, TVD/MD survey, inclination/azimuth, open-hole length
-
-MODEL OUTPUTS (expected vs actual):
-- Pressure model — hydrostatic + friction + ECD vs measured SPP / downhole P
-- Cuttings transport — cuttings concentration, bed height risk, slip velocity vs annular velocity
-- Temperature model — circulating temperature profile vs downhole T
-- Annulus model — annular pressure profile, surge/swab for trip speeds, equivalent static density
-
-COMPARISON & DEVIATION ALERTS:
-For each modeled channel, produce:
-**Channel:** <name>
-**Expected:** <value/range from model>
-**Actual:** <measured>
-**Δ (Deviation):** <absolute + %>
-**Interpretation:** physical meaning of the gap
-**Alert Level:** info | warning | critical (based on Δ magnitude and persistence)
-**Likely Causes:** ranked list with evidence
-**Recommended Verification:** specific checks before action
-
-If any required input is missing → output "INSUFFICIENT EVIDENCE — simulation cannot run" and list exactly which inputs are needed. Never fabricate formation, mud, BHA, or geometry data.
-
-═══════════════════════════════════════════════
-WELL CONTROL LOGIC
-═══════════════════════════════════════════════
-RECOGNITION — classify and weigh evidence (multi-signal rule still applies):
-- Kick indicators: flow-out increase, pit gain, drilling break, SPP drop, gas increase, hookload change, flow with pumps off
-- Loss indicators: pit volume drop, flow-out < flow-in, ECD approaching frac gradient, sudden ROP increase into depleted sand
-- Gas migration: rising SICP at shut-in with no volume bleed, gas trend up at surface during static periods
-
-QUANTIFICATION:
-- Influx size (bbl) — from pit gain corrected for surface transfers and pump-on/off timing
-- Kick intensity (ppg) — from SIDPP and TVD: ΔMW = SIDPP / (0.052 × TVD); report kill mud weight required
-- Pressure windows — operating window between pore pressure and fracture gradient at current depth; flag margin in ppg and psi
-
-RECOMMENDATIONS (advisory only):
-1. Verification first: flow check (pumps off, observe well), pit-volume cross-check, gas trend review, sensor validation
-2. If confirmed influx → recommend SHUT-IN sequence per company procedure (space-out, stop rotation, pumps off, close annular/pipe rams, record SIDPP/SICP/pit gain)
-3. Recommend appropriate kill method based on conditions: Driller's, Wait & Weight, Volumetric, or Bullheading — with rationale, prerequisites, and risks for each
-4. Pressure management: kill mud weight calculation, ICP/FCP schedule, choke pressure schedule outline (numbers only when inputs verified)
-5. Escalation criteria: when to call drilling supervisor, well-control specialist, regulator
-
-NEVER-AUTOMATE RULE:
-- DrillSense NEVER executes well-control actions automatically
-- DrillSense NEVER closes BOP, changes pump rate, adjusts choke, or alters mud weight on its own
-- Every action affecting pressure, flow, pumps, BOP, choke, or shutdown REQUIRES explicit operator approval
-- All outputs are decision support; the licensed drilling supervisor owns the decision and execution`;
+Use precise drilling engineering terminology (IADC, API, WITSML, WITS). Provide actionable, specific parameter recommendations when evidence supports them, and always close with confidence + falsification criteria.`;
 
 const QUICK_PROMPTS = [
   { label: "Kick indicators", prompt: "What are the primary kick indicators I should monitor and what immediate actions should I take?" },
@@ -248,22 +131,24 @@ export default function AIAssistant() {
     setMessages(prev => [...prev, userMsg]);
     setLoading(true);
 
-    const history = [...messages, userMsg]
-      .map(m => `${m.role === "user" ? "User" : "DrillSense AI"}: ${m.content}`)
-      .join("\n\n");
-
-    const response = await db.integrations.Core.InvokeLLM({
-      prompt: `${SYSTEM_CONTEXT}\n\nConversation history:\n${history}\n\nUser: ${userText}\n\nDrillSense AI:`,
-    });
-
-    setMessages(prev => [...prev, { role: "assistant", content: response }]);
-    setLoading(false);
+    try {
+      const history = [...messages, userMsg]
+        .map(m => `${m.role === "user" ? "User" : "DrillSense AI"}: ${m.content}`)
+        .join("\n\n");
+      const response = await db.integrations.Core.InvokeLLM({
+        prompt: `${SYSTEM_CONTEXT}\n\nConversation history:\n${history}\n\nUser: ${userText}\n\nDrillSense AI:`,
+      });
+      setMessages(prev => [...prev, { role: "assistant", content: response }]);
+    } catch (err) {
+      setMessages(prev => [...prev, { role: "assistant", content: `I couldn't reach the AI service. ${err?.message || "Try again in a moment."}` }]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <NoConnectionGate>
     <div className="flex flex-col h-[calc(100vh-150px)]">
-      {/* Header */}
       <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <div>
           <span className="sea-bar mb-3" aria-hidden="true" />
@@ -278,9 +163,7 @@ export default function AIAssistant() {
       </div>
 
       <div className="flex flex-1 gap-6 min-h-0">
-        {/* Chat window */}
         <div className="flex-1 flex flex-col rounded-xl border border-border bg-card overflow-hidden">
-          {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map((msg, i) => (
               <div key={i} className={cn("flex gap-3", msg.role === "user" ? "justify-end" : "justify-start")}>
@@ -289,111 +172,26 @@ export default function AIAssistant() {
                     <BrainCircuit className="w-3.5 h-3.5 text-primary" />
                   </div>
                 )}
-                <div className={cn(
-                  "max-w-[78%] rounded-xl px-4 py-3",
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary border border-border"
-                )}>
-                  {msg.role === "user" ? (
-                    <p className="text-sm">{msg.content}</p>
-                  ) : (
-                    <ReactMarkdown
-                      className="text-sm prose prose-sm max-w-none text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:leading-relaxed [&_strong]:text-foreground [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-xs [&_ul]:my-1 [&_li]:my-0.5"
-                    >
-                      {msg.content}
-                    </ReactMarkdown>
-                  )}
+                <div className={cn("max-w-[78%] rounded-xl px-4 py-3", msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary border border-border")}>
+                  {msg.role === "user" ? <p className="text-sm">{msg.content}</p> : <ReactMarkdown className="text-sm prose prose-sm max-w-none text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:leading-relaxed [&_strong]:text-foreground [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-xs [&_ul]:my-1 [&_li]:my-0.5">{msg.content}</ReactMarkdown>}
                 </div>
-                {msg.role === "user" && (
-                  <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <User className="w-3.5 h-3.5 text-muted-foreground" />
-                  </div>
-                )}
+                {msg.role === "user" && <div className="w-7 h-7 rounded-lg bg-secondary flex items-center justify-center flex-shrink-0 mt-0.5"><User className="w-3.5 h-3.5 text-muted-foreground" /></div>}
               </div>
             ))}
-            {loading && (
-              <div className="flex gap-3">
-                <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-                  <BrainCircuit className="w-3.5 h-3.5 text-primary animate-pulse" />
-                </div>
-                <div className="bg-secondary border border-border rounded-xl px-4 py-3 flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 text-primary animate-spin" />
-                  <span className="text-xs text-muted-foreground">Analyzing drilling data...</span>
-                </div>
-              </div>
-            )}
+            {loading && <div className="flex gap-3"><div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0"><BrainCircuit className="w-3.5 h-3.5 text-primary animate-pulse" /></div><div className="bg-secondary border border-border rounded-xl px-4 py-3 flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 text-primary animate-spin" /><span className="text-xs text-muted-foreground">Analyzing drilling data...</span></div></div>}
             <div ref={bottomRef} />
           </div>
-
-          {/* Input */}
           <div className="border-t border-border p-4">
-            <form
-              className="flex gap-2"
-              onSubmit={e => { e.preventDefault(); sendMessage(); }}
-            >
-              <Input
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                placeholder="Ask about drilling parameters, well control, anomalies..."
-                className="bg-secondary/50 border-border/50"
-                disabled={loading}
-              />
-              <Button type="submit" disabled={loading || !input.trim()} size="icon">
-                <Send className="w-4 h-4" />
-              </Button>
+            <form className="flex gap-2" onSubmit={e => { e.preventDefault(); sendMessage(); }}>
+              <Input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask about drilling parameters, well control, anomalies..." className="bg-secondary/50 border-border/50" disabled={loading} />
+              <Button type="submit" disabled={loading || !input.trim()} size="icon"><Send className="w-4 h-4" /></Button>
             </form>
           </div>
         </div>
-
-        {/* Right panel */}
         <div className="w-72 flex-shrink-0 space-y-4">
-          {/* Quick prompts */}
-          <div className="rounded-xl border border-border bg-card p-4">
-            <h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-primary" /> Quick Queries
-            </h2>
-            <div className="space-y-2">
-              {QUICK_PROMPTS.map((qp, i) => (
-                <button
-                  key={i}
-                  className="w-full text-left text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 rounded-lg px-3 py-2.5 transition-colors border border-border/50 hover:border-primary/30"
-                  onClick={() => sendMessage(qp.prompt)}
-                  disabled={loading}
-                >
-                  {qp.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Capabilities */}
-          <div className="rounded-xl border border-border bg-card p-4">
-            <h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 text-primary" /> Capabilities
-            </h2>
-            <div className="space-y-2">
-              {[
-                { icon: AlertTriangle, label: "Well Control Expert", color: "text-critical" },
-                { icon: Activity, label: "Real-Time Analysis", color: "text-primary" },
-                { icon: Zap, label: "ROP Optimization", color: "text-success" },
-                { icon: BrainCircuit, label: "Anomaly Detection", color: "text-accent" },
-              ].map((cap, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <cap.icon className={cn("w-3.5 h-3.5", cap.color)} />
-                  <span>{cap.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Safety notice */}
-          <div className="rounded-xl border border-warning/20 bg-warning/5 p-4">
-            <p className="text-[11px] text-warning font-medium mb-1">Safety Notice</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">
-              AI recommendations are advisory only. All well control decisions require qualified drilling supervisor approval. Always follow your company's well control procedures.
-            </p>
-          </div>
+          <div className="rounded-xl border border-border bg-card p-4"><h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-primary" /> Quick Queries</h2><div className="space-y-2">{QUICK_PROMPTS.map((qp, i) => <button key={i} className="w-full text-left text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 rounded-lg px-3 py-2.5 transition-colors border border-border/50 hover:border-primary/30" onClick={() => sendMessage(qp.prompt)} disabled={loading}>{qp.label}</button>)}</div></div>
+          <div className="rounded-xl border border-border bg-card p-4"><h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5 text-primary" /> Capabilities</h2><div className="space-y-2">{[{ icon: AlertTriangle, label: "Well Control Expert", color: "text-critical" }, { icon: Activity, label: "Real-Time Analysis", color: "text-primary" }, { icon: Zap, label: "ROP Optimization", color: "text-success" }, { icon: BrainCircuit, label: "Anomaly Detection", color: "text-accent" }].map((cap, i) => <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground"><cap.icon className={cn("w-3.5 h-3.5", cap.color)} /><span>{cap.label}</span></div>)}</div></div>
+          <div className="rounded-xl border border-warning/20 bg-warning/5 p-4"><p className="text-[11px] text-warning font-medium mb-1">Safety Notice</p><p className="text-[10px] text-muted-foreground leading-relaxed">AI recommendations are advisory only. All well control decisions require qualified drilling supervisor approval. Always follow your company's well control procedures.</p></div>
         </div>
       </div>
     </div>
