@@ -8,5 +8,5 @@ const auth={async me(){const{data,error}=await supabase.auth.getUser();if(error|
 const functions={async invoke(name,body){const{data,error}=await supabase.functions.invoke(name,{body});if(error)throw error;return data;}};
 const integrations={Core:{async InvokeLLM(payload){const result=await functions.invoke("ai-llm",payload);return typeof result==="string"?result:(result?.text??"");},async SendEmail(){return{ok:false,queued:false,message:"Email provider not configured"};},async UploadFile({file,organizationId}){if(!organizationId)throw new Error("organizationId is required for uploads");const key=`${organizationId}/${crypto.randomUUID()}-${file.name}`;const{error}=await supabase.storage.from("uploads").upload(key,file,{upsert:false});if(error)throw error;const{data:signed,error:signedError}=await supabase.storage.from("uploads").createSignedUrl(key,3600);if(signedError)throw signedError;return{file_url:signed.signedUrl,expires_in:3600,storage_key:key};}}};
 export const db={auth,entities,functions,integrations,supabase};
-if(typeof globalThis!=="undefined")globalThis.__DRILLSENSE_DB__=db;
+if(typeof globalThis!=="undefined"){globalThis.__DRILLSENSE_DB__=db;globalThis.__B44_DB__=db;}
 export default db;
