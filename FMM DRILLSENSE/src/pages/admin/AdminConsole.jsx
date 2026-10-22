@@ -7,7 +7,6 @@ import PaymentsTab from "@/components/admin/PaymentsTab";
 import UsersTab from "@/components/admin/UsersTab";
 import LeadsTab from "@/components/admin/LeadsTab";
 import AuditTab from "@/components/admin/AuditTab";
-import AccessLogTab from "@/components/admin/AccessLogTab";
 
 /** FMM DrillSense admin platform: companies, payments, sign-ins, users, leads and the audit trail across every tenant. */
 export default function AdminConsole() {
@@ -22,7 +21,6 @@ export default function AdminConsole() {
           <TabsTrigger value="access">Sign-ins</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="leads">Leads</TabsTrigger>
-          <TabsTrigger value="access">Access log</TabsTrigger>
           <TabsTrigger value="audit">Audit</TabsTrigger>
         </TabsList>
         <TabsContent value="overview"><OverviewTab /></TabsContent>
@@ -31,7 +29,6 @@ export default function AdminConsole() {
         <TabsContent value="access"><AccessLogTab /></TabsContent>
         <TabsContent value="users"><UsersTab /></TabsContent>
         <TabsContent value="leads"><LeadsTab /></TabsContent>
-        <TabsContent value="access"><AccessLogTab /></TabsContent>
         <TabsContent value="audit"><AuditTab /></TabsContent>
       </Tabs>
     </div>
