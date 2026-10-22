@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { testOpenLabConnection } from "@/lib/openlab";
+import { testConnector } from "@/lib/connector";
 
 // ─── Data source catalogue ────────────────────────────────────────────────────
 const PRESET_SOURCES = [
@@ -272,17 +273,18 @@ const PRESET_SOURCES = [
 
 const CATEGORIES = [...new Set(PRESET_SOURCES.map(s => s.category))];
 
-async function runConnectionTest(sourceId, apiKey, url, username) {
-  if (sourceId === "openlab") {
-    if (!username?.trim()) return { ok: false, message: "Enter your OpenLab account email — required to exchange your API key for an access token" };
+// How each catalogue entry sends its credential. The server-side connector builds the right header from this.
+const connectorAuthType = (source) => (source?.authType === "basic" ? "basic" : source?.authType === "apikey" ? "apikey" : "bearer");
+
+async function runConnectionTest(source, apiKey, url, username) {
+  if (source.id === "openlab") {
+    if (!apiKey?.trim()) return { ok: false, message: "Enter your OpenLab API key." };
+    if (!username?.trim()) return { ok: false, message: "Enter your OpenLab account email. It is required to exchange your API key for an access token." };
     return await testOpenLabConnection(apiKey, username.trim(), url || "https://live.openlab.app");
   }
-  if (!url?.trim()) return { ok: false, message: "Please enter a server URL" };
-  const headers = { Accept: "application/json" };
-  if (apiKey?.trim()) headers["Authorization"] = `Bearer ${apiKey.trim()}`;
-  const res = await fetch(url.trim(), { headers, signal: AbortSignal.timeout(10000) });
-  if (res.ok) return { ok: true, message: `Connected! Server responded HTTP ${res.status}.`, simRunning: true };
-  return { ok: false, message: `Server returned HTTP ${res.status} — check URL and credentials.` };
+  if (!url?.trim()) return { ok: false, message: "Enter the server address (URL) of your data source." };
+  // Tested on the server, exactly like live polling: browsers cannot call industrial servers directly (CORS), so a browser test always fails.
+  return await testConnector({ sourceId: source.id, endpoint: url.trim(), apiKey: apiKey.trim(), username: username.trim(), authType: connectorAuthType(source) });
 }
 
 // ─── Connected state ──────────────────────────────────────────────────────────
@@ -352,36 +354,48 @@ export default function ConnectionPanel({ onConnect, onDisconnect, connection })
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [showAll, setShowAll] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [connectError, setConnectError] = useState("");
 
   const source = PRESET_SOURCES.find(s => s.id === selectedSource);
 
   const handleTest = async () => {
     setTesting(true);
     setTestResult(null);
+    setConnectError("");
     const url = customUrl || source?.url || "";
-    const result = await runConnectionTest(selectedSource, apiKey.trim(), url, username).catch(e => ({
+    const result = await runConnectionTest(source, apiKey.trim(), url, username).catch(e => ({
       ok: false,
-      message: e.message?.includes("Timeout") || e.name === "TimeoutError"
-        ? "Connection timed out after 10s — check the URL and network access"
-        : e.message,
+      message: e.message || "The connection test failed. Try again.",
     }));
     setTestResult(result);
     setTesting(false);
   };
 
-  const handleConnect = () => {
-    if (!testResult?.ok) return;
-    onConnect({
-      sourceId: selectedSource,
-      sourceName: source?.name || "Custom",
-      apiKey: apiKey.trim(),
-      username: username.trim(),
-      url: customUrl || source?.url || "",
-      endpoint: customUrl || source?.url || "",
-      icon: source?.icon || "⚙️",
-      connectedAt: new Date().toISOString(),
-      simRunning: testResult?.simRunning ?? true,
-    });
+  const handleConnect = async () => {
+    if (!testResult?.ok || connecting) return;
+    setConnecting(true);
+    setConnectError("");
+    try {
+      await onConnect({
+        sourceId: selectedSource,
+        sourceName: source?.name || "Custom",
+        apiKey: apiKey.trim(),
+        username: username.trim(),
+        authType: connectorAuthType(source),
+        url: customUrl || source?.url || "",
+        endpoint: customUrl || source?.url || "",
+        icon: source?.icon || "⚙️",
+        connectedAt: new Date().toISOString(),
+        simRunning: testResult?.simRunning ?? true,
+      });
+    } catch (e) {
+      // Connecting can still fail after a good test (key revoked, server went offline): show why instead of doing nothing.
+      setConnectError(e?.message || "Could not connect. Run Test Connection again.");
+      setTestResult(null);
+    } finally {
+      setConnecting(false);
+    }
   };
 
   if (connection) return <ConnectedState connection={connection} onDisconnect={onDisconnect} />;
@@ -417,7 +431,7 @@ export default function ConnectionPanel({ onConnect, onDisconnect, connection })
                   {PRESET_SOURCES.filter(s => s.category === cat).map(s => (
                     <button
                       key={s.id}
-                      onClick={() => { setSelectedSource(s.id); setTestResult(null); setApiKey(""); setUsername(""); setCustomUrl(""); }}
+                      onClick={() => { setSelectedSource(s.id); setTestResult(null); setConnectError(""); setApiKey(""); setUsername(""); setCustomUrl(""); }}
                       className={cn(
                         "flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left transition-all",
                         selectedSource === s.id
@@ -539,6 +553,13 @@ export default function ConnectionPanel({ onConnect, onDisconnect, connection })
                 </p>
               </div>
 
+              {connectError && (
+                <div role="alert" className="flex items-start gap-2 p-3 rounded-lg bg-critical/10 border border-critical/20 text-critical">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span className="text-xs">{connectError}</span>
+                </div>
+              )}
+
               {testResult && (
                 <div className={cn(
                   "flex items-start gap-2 p-3 rounded-lg",
@@ -555,14 +576,14 @@ export default function ConnectionPanel({ onConnect, onDisconnect, connection })
 
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1 text-xs" onClick={handleTest}
-                  disabled={testing || (source.serverRequired && !customUrl.trim() && selectedSource !== "openlab") || (selectedSource === "openlab" && (!apiKey.trim() || !username.trim()))}>
+                  disabled={testing || connecting || (source.serverRequired && !customUrl.trim() && selectedSource !== "openlab") || (selectedSource === "openlab" && (!apiKey.trim() || !username.trim()))}>
                   {testing
                     ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Testing...</>
                     : <><CheckCircle className="w-3.5 h-3.5 mr-1.5" /> Test Connection</>
                   }
                 </Button>
-                <Button className="flex-1 text-xs" onClick={handleConnect} disabled={!testResult?.ok}>
-                  <Plug className="w-3.5 h-3.5 mr-1.5" /> Connect
+                <Button className="flex-1 text-xs" onClick={handleConnect} disabled={!testResult?.ok || connecting}>
+                  {connecting ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Connecting...</> : <><Plug className="w-3.5 h-3.5 mr-1.5" /> Connect</>}
                 </Button>
               </div>
             </div>

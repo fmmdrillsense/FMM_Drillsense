@@ -13,6 +13,22 @@ export function useIsPlatformAdmin() {
   });
 }
 
+/** The signed-in user's role in their own company (owner, admin, engineer, viewer) and the company id. */
+export function useOrgRole() {
+  return useQuery({
+    queryKey: ["org-role"],
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth?.user) return null;
+      const { data: orgId } = await supabase.rpc("current_org_id");
+      if (!orgId) return null;
+      const { data } = await supabase.from("organization_members").select("role").eq("organization_id", orgId).eq("user_id", auth.user.id).maybeSingle();
+      return { orgId, role: data?.role || null };
+    },
+  });
+}
+
 /** Plan, usage and read-only state of the current organization. Returns null until the entitlement RPC is deployed. */
 export function useEntitlements() {
   return useQuery({

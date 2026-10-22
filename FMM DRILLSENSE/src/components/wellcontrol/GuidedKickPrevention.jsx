@@ -100,16 +100,20 @@ export default function GuidedKickPrevention() {
   const apply = async () => {
     setBusy(true);
     setResult(null);
+    // Keys match the control panel (field units). Mud weight has no OpenLab setpoint, so it stays a recommendation to apply at the mud pits.
     const payload = {
-      FlowRateIn: rec.flowLPM,
+      MainPumpFlowRate: rec.flowLPM,
       SurfaceRPM: rec.rpm,
-      ROPLimit: rec.ropMax,
-      DesiredWOB: rec.wobKN,
-      MudDensity: rec.mudWeight,
+      ROPSetpoint: rec.ropMax,
+      WOBSetpoint: rec.wobKN,
     };
-    const r = await setSetpoints(payload);
-    setResult(r);
-    setBusy(false);
+    try {
+      setResult(await setSetpoints(payload));
+    } catch (e) {
+      setResult({ ok: false, message: e.message || "Could not send the setpoints." });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
