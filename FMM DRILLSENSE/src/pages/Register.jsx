@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { authRedirect } from "@/lib/authRedirect";
 import { LEGAL_VERSION } from "@/lib/legalContent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,8 +15,24 @@ export default function Register() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [showVerification, setShowVerification] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const createAccount = async () => {
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: form.email.trim(),
+      password: form.password,
+      options: {
+        // Deliberately omit emailRedirectTo. Verification is completed with the six-digit code below,
+        // so the email never sends a company to a stale localhost callback.
+        data: { full_name: form.fullName.trim() || form.companyName.trim(), company: form.companyName.trim(), access_code: form.accessCode.trim(), terms_version: LEGAL_VERSION },
+      },
+    });
+    if (signUpError) throw signUpError;
+    if (data.session) window.location.href = "/";
+    else setShowVerification(true);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,18 +47,7 @@ export default function Register() {
     if (!agreed) return setError("Please accept the Terms of Service and Privacy Policy to continue.");
     setLoading(true);
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: form.email.trim(),
-        password: form.password,
-        options: {
-          emailRedirectTo: authRedirect("/"),
-          // access_code is hashed into company_access_codes by the sign-up trigger and then removed from the account metadata.
-          data: { full_name: form.fullName.trim() || form.companyName.trim(), company: form.companyName.trim(), access_code: code, terms_version: LEGAL_VERSION },
-        },
-      });
-      if (signUpError) throw signUpError;
-      if (data.session) window.location.href = authRedirect("/");
-      else setShowConfirmation(true);
+      await createAccount();
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
@@ -51,11 +55,54 @@ export default function Register() {
     }
   };
 
-  if (showConfirmation) {
+  const verifyCode = async (e) => {
+    e.preventDefault();
+    setError("");
+    const token = verificationCode.replace(/\D/g, "").slice(0, 6);
+    if (token.length !== 6) return setError("Enter the six-digit code from the company inbox.");
+    setLoading(true);
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({ email: form.email.trim(), token, type: "signup" });
+      if (verifyError) throw verifyError;
+      if (!data.session) throw new Error("The code was accepted, but no session was created. Please sign in.");
+      window.location.href = "/";
+    } catch (err) {
+      setError(err.message || "That code is invalid or expired.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resendCode = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      await createAccount();
+    } catch (err) {
+      setError(err.message || "Could not resend the code.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (showVerification) {
     return (
-      <AuthLayout icon={Mail} title="Check the company inbox" subtitle={`We sent a confirmation link to ${form.email}`}>
-        <p className="mb-6 text-sm text-muted-foreground">Open the link to activate the company account. After that, your staff can sign in with their full name, role, the company name, company email and your access code.</p>
-        <Button className="h-12 w-full font-medium" onClick={() => (window.location.href = authRedirect("/login"))}>Go to sign in</Button>
+      <AuthLayout icon={Mail} title="Enter your verification code" subtitle={`We sent a six-digit code to ${form.email}`}>
+        <form onSubmit={verifyCode} className="space-y-4">
+          {error && <div role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+          <div className="space-y-2">
+            <Label htmlFor="verification-code">Verification code</Label>
+            <Input id="verification-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={verificationCode} onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))} className="h-12 text-center text-xl tracking-[0.35em]" autoFocus required />
+          </div>
+          <Button type="submit" className="h-12 w-full font-medium" disabled={loading}>
+            {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Verifying...</> : "Verify company email"}
+          </Button>
+        </form>
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <button type="button" className="text-primary hover:underline" onClick={resendCode} disabled={loading}>Resend code</button>
+          <Link to="/login" className="text-primary hover:underline">Go to sign in</Link>
+        </div>
+        <p className="mt-5 text-xs text-muted-foreground">The code expires soon. If it does not arrive, check spam or junk mail.</p>
       </AuthLayout>
     );
   }
