@@ -25,7 +25,9 @@ jobs:
         run: bun run lint
       - run: npm run build
       - run: npm test
-      - run: npm run test:integration
+      - name: Supabase integration tests
+        if: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' && secrets.SUPABASE_TEST_USER_A_EMAIL != '' && secrets.SUPABASE_TEST_USER_B_EMAIL != '' }}
+        run: npm run test:integration
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
