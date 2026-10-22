@@ -9,9 +9,9 @@ export default function ClosingCta() {
       </svg>
       <div className="ds-shell ds-cta__inner">
         <h2 id="ds-cta-title" className="ds-cta__title">Bring Your Drilling Intelligence Together.</h2>
-        <p className="ds-body">Create a private workspace in minutes and run a 14-day trial on your own wells. No card required.</p>
+        <p className="ds-body">Create a private company workspace in minutes. The free plan stays free, with no trial period and no card required.</p>
         <div className="ds-hero__ctas">
-          <Link to="/register" className="ds-btn ds-btn--primary ds-btn--lg">Start Free Trial <ArrowRight aria-hidden="true" /></Link>
+          <Link to="/register" className="ds-btn ds-btn--primary ds-btn--lg">Start Free <ArrowRight aria-hidden="true" /></Link>
           <Link to="/login" className="ds-btn ds-btn--ghost ds-btn--lg">Sign In</Link>
         </div>
       </div>

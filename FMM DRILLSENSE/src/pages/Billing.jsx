@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { Check, Clock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import PageHeader from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -26,20 +26,39 @@ export default function Billing() {
   const { data: ent, isLoading } = useEntitlements();
   const [requested, setRequested] = useState(null);
 
-  const request = useMutation({
+  const queryClient = useQueryClient();
+  const [billing, setBilling] = useState("monthly");
+
+  // Returning from Paystack: confirm the charge with the server and activate the plan.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("reference") || new URLSearchParams(window.location.search).get("trxref");
+    if (!ref) return;
+    window.history.replaceState({}, "", window.location.pathname);
+    supabase.functions.invoke("paystack-checkout", { body: { action: "verify", reference: ref } }).then(({ data, error }) => {
+      if (!error && data?.ok) { toast({ title: "Payment confirmed", description: "Your plan is active." }); queryClient.invalidateQueries({ queryKey: ["entitlements"] }); }
+      else toast({ title: "Payment not confirmed yet", description: "If you were charged, your plan activates automatically within a few minutes.", variant: "destructive" });
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pay = useMutation({
     mutationFn: async (plan) => {
+      const { data, error } = await supabase.functions.invoke("paystack-checkout", { body: { action: "init", plan: plan.code, billing, return_url: `${window.location.origin}/billing` } });
+      if (error) { let m = error.message; try { m = (await error.context?.json?.())?.error || m; } catch { /* keep */ } throw new Error(m); }
+      if (data?.error) throw new Error(data.error);
+      window.location.href = data.url;
+    },
+    onError: (e) => toast({ title: "Could not start payment", description: e.message, variant: "destructive" }),
+  });
+
+  const contact = useMutation({
+    mutationFn: async () => {
       const { data: auth } = await supabase.auth.getUser();
       const email = auth?.user?.email || "";
-      const name = auth?.user?.user_metadata?.full_name || email;
-      const { data: ok, error } = await supabase.rpc("submit_lead", {
-        _full_name: name, _email: email, _company: ent?.organization_name || "", _role_title: "", _interest: plan.code === "enterprise" ? "enterprise" : "pricing",
-        _message: `Upgrade request from ${ent?.organization_name || "an organization"}: ${plan.name} plan.`,
-      });
+      const { error } = await supabase.rpc("submit_lead", { _full_name: auth?.user?.user_metadata?.full_name || email, _email: email, _company: ent?.organization_name || "", _role_title: "", _interest: "enterprise", _message: `Enterprise enquiry from ${ent?.organization_name || "a company"}.` });
       if (error) throw error;
-      if (ok === false) throw new Error("You have already sent several requests recently. We will be in touch.");
-      return plan.code;
+      setRequested("enterprise");
     },
-    onSuccess: (code) => { setRequested(code); toast({ title: "Request sent", description: "Our team will contact you shortly with an order form and invoice." }); },
+    onSuccess: () => toast({ title: "Request sent", description: "Our team will contact you shortly." }),
     onError: (e) => toast({ title: "Could not send request", description: e.message, variant: "destructive" }),
   });
 
@@ -59,11 +78,9 @@ export default function Billing() {
           <div className="grid gap-6 p-4 md:grid-cols-2">
             <div>
               <p className="text-2xl font-semibold">{ent.plan_name || "—"}</p>
-              {ent.status === "trial" && (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><Clock className="h-4 w-4" aria-hidden="true" />
-                  {status === "trial_expired" ? "Your trial has ended. Your data is safe and remains readable." : `${ent.trial_days_left} day${ent.trial_days_left === 1 ? "" : "s"} left · ends ${shortDate(ent.trial_ends_at)}`}</p>
-              )}
-              {ent.read_only && <p className="mt-3 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-warning">Your workspace is read-only until a plan is activated.</p>}
+              {ent.plan === "pilot" && <p className="mt-1 text-sm text-muted-foreground">Free plan, no time limit.</p>}
+              {ent.paid_until && ent.plan !== "enterprise" && <p className="mt-1 text-sm text-muted-foreground">Paid until {shortDate(ent.paid_until)}</p>}
+              {ent.read_only && <p className="mt-3 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-warning">Your paid plan has lapsed, so the workspace is read-only until it is renewed.</p>}
             </div>
             <div className="space-y-4">
               <Meter label="Wells" used={ent.usage?.wells ?? 0} limit={ent.limits?.wells} />
@@ -73,24 +90,35 @@ export default function Billing() {
         )}
       </section>
 
+      <div className="flex items-center gap-2 text-sm" role="group" aria-label="Billing period">
+        {["monthly", "annual"].map((b) => (
+          <button key={b} type="button" onClick={() => setBilling(b)} aria-pressed={billing === b} className={cn("rounded-full border px-4 py-1.5 capitalize", billing === b ? "border-primary bg-primary text-primary-foreground" : "border-border")}>{b}{b === "annual" ? " · 2 months free" : ""}</button>
+        ))}
+      </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PLANS.map((plan) => {
           const current = ent?.plan === plan.code;
           return (
             <section key={plan.code} className={cn("flex flex-col rounded-lg border bg-card p-4", plan.highlight ? "border-primary shadow-sm" : "border-border")}>
               <h3 className="text-base font-semibold">{plan.name}</h3>
-              <p className="mt-2"><span className="text-2xl font-semibold">{plan.priceLabel}</span> <span className="text-xs text-muted-foreground">{plan.cadence}</span></p>
+              <p className="mt-2"><span className="text-2xl font-semibold">{plan.price && billing === "annual" ? `$${(plan.price * 10).toLocaleString()}` : plan.priceLabel}</span> <span className="text-xs text-muted-foreground">{plan.price && billing === "annual" ? "per year" : plan.cadence}</span></p>
               <ul className="mt-4 flex-1 space-y-2 text-sm">
                 {plan.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" aria-hidden="true" />{f}</li>)}
               </ul>
-              <Button className="mt-5" variant={current ? "outline" : "default"} disabled={current || request.isPending || requested === plan.code || plan.code === "pilot"} onClick={() => request.mutate(plan)}>
-                {current ? "Current plan" : requested === plan.code ? "Request sent" : plan.code === "enterprise" ? "Talk to sales" : "Request upgrade"}
-              </Button>
+              {plan.code === "pilot" ? (
+                <Button className="mt-5" variant="outline" disabled>{current ? "Current plan" : "Free plan"}</Button>
+              ) : plan.code === "enterprise" ? (
+                <Button className="mt-5" variant={current ? "outline" : "default"} disabled={current || contact.isPending || requested === "enterprise"} onClick={() => contact.mutate()}>{current ? "Current plan" : requested === "enterprise" ? "Request sent" : "Talk to sales"}</Button>
+              ) : (
+                <Button className="mt-5" disabled={pay.isPending || (current && !ent?.paid_until)} onClick={() => pay.mutate(plan)}>
+                  {pay.isPending ? "Opening checkout…" : current ? "Renew" : `Pay ${billing === "annual" ? "annually" : "monthly"}`}
+                </Button>
+              )}
             </section>
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">{ANNUAL_DISCOUNT_NOTE} Plans are invoiced by FMM DrillSense after you confirm an order form; your workspace upgrades as soon as payment is confirmed. Prices exclude taxes.</p>
+      <p className="text-xs text-muted-foreground">{ANNUAL_DISCOUNT_NOTE} Payments are processed securely by Paystack (cards and mobile money). Your plan activates as soon as the payment is confirmed. Prices exclude taxes.</p>
     </div>
   );
 }

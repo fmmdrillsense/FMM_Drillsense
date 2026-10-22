@@ -9,7 +9,8 @@ import AdminLayout from "@/components/layout/AdminLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import PlatformAdminRoute from "@/components/PlatformAdminRoute";
 import CompanyRoute from "@/components/CompanyRoute";
-import Dashboard from "@/pages/Dashboard"; import Wells from "@/pages/Wells"; import Alerts from "@/pages/Alerts"; import Analytics from "@/pages/Analytics"; import Optimization from "@/pages/Optimization"; import Settings from "@/pages/Settings"; import RealTimeMonitor from "@/pages/RealTimeMonitor"; import AIRiskCenter from "@/pages/AIRiskCenter"; import WellControl from "@/pages/WellControl"; import HistoricalAnalytics from "@/pages/HistoricalAnalytics"; import AIAssistant from "@/pages/AIAssistant"; import PlatformGuide from "@/pages/PlatformGuide"; import DecisionSimulator from "@/pages/DecisionSimulator"; import OrganizationWorkspace from "@/pages/OrganizationWorkspace";
+import FeatureGate from "@/components/FeatureGate";
+import Dashboard from "@/pages/Dashboard"; import Wells from "@/pages/Wells"; import Alerts from "@/pages/Alerts"; import Analytics from "@/pages/Analytics"; import Optimization from "@/pages/Optimization"; import Settings from "@/pages/Settings"; import RealTimeMonitor from "@/pages/RealTimeMonitor"; import AIRiskCenter from "@/pages/AIRiskCenter"; import WellControl from "@/pages/WellControl"; import HistoricalAnalytics from "@/pages/HistoricalAnalytics"; import AIAssistant from "@/pages/AIAssistant"; import PlatformGuide from "@/pages/PlatformGuide"; import DecisionSimulator from "@/pages/DecisionSimulator"; import OrganizationWorkspace from "@/pages/OrganizationWorkspace"; import Toolkit from "@/pages/Toolkit";
 import Login from "@/pages/Login"; import Register from "@/pages/Register"; import ForgotPassword from "@/pages/ForgotPassword"; import ResetPassword from "@/pages/ResetPassword";
 import Home from "@/pages/Home"; import Pricing from "@/pages/Pricing"; import Legal from "@/pages/Legal";
 import Team from "@/pages/Team"; import Billing from "@/pages/Billing"; import Calculators from "@/pages/Calculators"; import AccessLog from "@/pages/AccessLog"; import AdminConsole from "@/pages/admin/AdminConsole";
@@ -19,7 +20,7 @@ function PublicEntry() { const { pathname } = useLocation(); return pathname ===
 
 // Two separate signed-in sites:
 //  - /admin: the FMM DrillSense admin platform (platform administrator only, own layout, no company navigation)
-//  - everything else: a company workspace (company accounts and their staff; the administrator is redirected to /admin)
+//  - everything else: a company workspace (company accounts and their staff; the administrator can use it too, without plan limits)
 function App() {
   return (
     <AuthProvider>
@@ -49,10 +50,11 @@ function App() {
                     <Route path="/well-control" element={<WellControl />} />
                     <Route path="/analytics" element={<Analytics />} />
                     <Route path="/optimization" element={<Optimization />} />
-                    <Route path="/historical" element={<HistoricalAnalytics />} />
-                    <Route path="/simulator" element={<DecisionSimulator />} />
+                    <Route path="/historical" element={<FeatureGate feature="historical" title="Historical Analysis"><HistoricalAnalytics /></FeatureGate>} />
+                    <Route path="/simulator" element={<FeatureGate feature="simulator" title="Decision Simulator"><DecisionSimulator /></FeatureGate>} />
                     <Route path="/calculators" element={<Calculators />} />
-                    <Route path="/copilot" element={<AIAssistant />} />
+                    <Route path="/toolkit" element={<Toolkit />} />
+                    <Route path="/copilot" element={<FeatureGate feature="ai_assistant" title="AI Copilot"><AIAssistant /></FeatureGate>} />
                     <Route path="/guide" element={<PlatformGuide />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/organization" element={<OrganizationWorkspace />} />

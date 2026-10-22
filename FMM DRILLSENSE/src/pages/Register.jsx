@@ -111,7 +111,7 @@ export default function Register() {
     <AuthLayout
       icon={Building2}
       title="Create your company account"
-      subtitle="Private company workspace · 14-day trial"
+      subtitle="Private company workspace · Free plan"
       footer={<>Already registered? <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link></>}
     >
       {error && <div role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}

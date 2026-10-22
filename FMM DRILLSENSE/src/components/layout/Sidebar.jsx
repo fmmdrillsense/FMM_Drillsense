@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronsLeft, ChevronsRight, LogOut, X } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, LogOut, ShieldCheck, X } from "lucide-react";
+import { useIsPlatformAdmin } from "@/lib/platform";
 import db from "@/lib/db";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOp
   const location = useLocation();
   const [user, setUser] = useState(null);
   const [jobRole, setJobRole] = useState("");
+  const { data: isPlatformAdmin } = useIsPlatformAdmin();
   const isCompanyAdmin = user?.role === "admin";
   const groups = NAV_GROUPS
     .map((group) => ({ ...group, items: group.items.filter((item) => !item.companyAdminOnly || isCompanyAdmin) }))
@@ -55,6 +57,12 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOp
         </div>
 
         <nav aria-label="Primary" className="sea-scroll flex-1 overflow-y-auto px-3 py-5">
+          {isPlatformAdmin && (
+            <Link to="/admin" title={collapsed ? "Admin platform" : undefined} className={cn("mb-5 flex h-10 items-center gap-3 rounded-lg border border-sea-glow/30 bg-sea-glow/10 px-3 text-[13.5px] font-medium text-sea-glow hover:bg-sea-glow/20", collapsed && "lg:justify-center lg:px-0")}>
+              <ShieldCheck className="h-[18px] w-[18px] flex-shrink-0" aria-hidden="true" />
+              <span className={cn(collapsed && "lg:sr-only")}>Admin platform</span>
+            </Link>
+          )}
           {groups.map((group, groupIndex) => (
             <div key={group.label} className={cn(groupIndex > 0 && "mt-6")}>
               <p className={cn("mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/40", collapsed && "lg:sr-only")}>{group.label}</p>

@@ -1,11 +1,6 @@
-import { Navigate, Outlet } from "react-router-dom";
-import { useIsPlatformAdmin } from "@/lib/platform";
+import { Outlet } from "react-router-dom";
 
-const Checking = () => <div className="fixed inset-0 flex items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-slate-800" /></div>;
-
-/** Company workspace guard: the platform administrator never sees a company workspace and is sent to the admin site. */
+/** Company workspace guard. The platform administrator may also use the company workspace, with no plan limits (enforced in the database). */
 export default function CompanyRoute() {
-  const { data: isAdmin, isLoading } = useIsPlatformAdmin();
-  if (isLoading) return <Checking />;
-  return isAdmin ? <Navigate to="/admin" replace /> : <Outlet />;
+  return <Outlet />;
 }

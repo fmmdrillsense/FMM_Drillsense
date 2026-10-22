@@ -10,7 +10,7 @@ export default function PricingSection() {
         <div className="ds-section__head">
           <p className="ds-eyebrow">Pricing</p>
           <h2 id="ds-pricing-title" className="ds-h2">Start on one well. Scale to the whole portfolio.</h2>
-          <p className="ds-body">Every plan starts with a 14-day trial on your own private workspace. No card required. {ANNUAL_DISCOUNT_NOTE}</p>
+          <p className="ds-body">The Pilot plan is free, with no trial period and no card required. Paid plans unlock more wells, users and tools. {ANNUAL_DISCOUNT_NOTE}</p>
         </div>
         <div className="ds-pricing">
           {PLANS.map((plan) => (

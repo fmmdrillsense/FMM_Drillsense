@@ -1,5 +1,5 @@
-import { Outlet } from "react-router-dom";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { Link, Outlet } from "react-router-dom";
+import { LayoutDashboard, LogOut, ShieldCheck } from "lucide-react";
 import { BrandGlyph } from "@/components/home/BrandMark";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -19,6 +19,9 @@ export default function AdminLayout() {
             <ShieldCheck className="h-3.5 w-3.5 text-sea-glow" aria-hidden="true" /> Administrator only
           </span>
           <div className="ml-auto flex items-center gap-3">
+            <Link to="/" className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/15 px-3 text-sm text-white/85 hover:bg-white/10 hover:text-white">
+              <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Company workspace
+            </Link>
             <span className="hidden truncate text-sm text-white/70 md:inline">{user?.email}</span>
             <button type="button" onClick={() => logout(true)} className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-white/75 hover:bg-white/10 hover:text-white">
               <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
