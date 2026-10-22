@@ -82,3 +82,11 @@ begin
 end $$;
 revoke execute on function public.apply_payment(uuid,text,int,int,text,text) from public, anon;
 grant execute on function public.apply_payment(uuid,text,int,int,text,text) to authenticated, service_role;
+
+-- 5. Hardening: signed-out visitors cannot call internal or admin functions; payment activation is service-role only.
+revoke execute on function public.admin_extend_trial(uuid,integer), public.admin_list_users(), public.admin_update_lead(uuid,text,text), public.current_user_org_id(), public.current_user_org_ids(), public.has_entitlement(uuid,text), public.has_org_role(uuid,text[]), public.is_platform_admin(), public.org_entitlements(uuid), public.admin_list_organizations(), public.admin_platform_stats(), public.admin_set_org_plan(uuid,text,text), public.admin_record_payment(uuid,integer,text), public.can_write_org(uuid), public.current_org_id(), public.is_org_admin(uuid), public.is_org_member(uuid), public.invite_member(uuid,text,text) from public, anon;
+grant execute on function public.admin_extend_trial(uuid,integer), public.admin_list_users(), public.admin_update_lead(uuid,text,text), public.current_user_org_id(), public.current_user_org_ids(), public.has_entitlement(uuid,text), public.has_org_role(uuid,text[]), public.is_platform_admin(), public.org_entitlements(uuid), public.admin_list_organizations(), public.admin_platform_stats(), public.admin_set_org_plan(uuid,text,text), public.admin_record_payment(uuid,integer,text), public.can_write_org(uuid), public.current_org_id(), public.is_org_admin(uuid), public.is_org_member(uuid), public.invite_member(uuid,text,text) to authenticated, service_role;
+revoke execute on function public.apply_payment(uuid,text,int,int,text,text) from public, anon, authenticated;
+grant execute on function public.apply_payment(uuid,text,int,int,text,text) to service_role;
+alter function public.tg_free_plan_no_trial() set search_path = public;
+alter function public.tg_company_login_log_guard() set search_path = public;
