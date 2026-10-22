@@ -62,7 +62,7 @@ export default function Register() {
     if (token.length !== 6) return setError("Enter the six-digit code from the company inbox.");
     setLoading(true);
     try {
-      const { data, error: verifyError } = await supabase.auth.verifyOtp({ email: form.email.trim(), token, type: "signup" });
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({ email: form.email.trim(), token, type: "email" });
       if (verifyError) throw verifyError;
       if (!data.session) throw new Error("The code was accepted, but no session was created. Please sign in.");
       window.location.href = "/";
