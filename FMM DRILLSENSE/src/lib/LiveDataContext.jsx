@@ -11,7 +11,6 @@ const STORAGE_KEY = "drillsense.connector.session.v2";
 const MAX_HISTORY = 200;
 const POLL_MS = 3000;
 const TICK_MS = 200;
-
 const LiveDataContext = createContext(null);
 
 // Credentials stay in memory only; the saved session never contains them.
@@ -43,7 +42,6 @@ export const LiveDataProvider = ({ children }) => {
   const tickRef = useRef(null);
   const lastTwoRef = useRef([]);
   const lastSequenceRef = useRef(null);
-  // Bumped on every start/stop so a slow response from a previous source or simulation can never overwrite the current one.
   const generationRef = useRef(0);
 
   useEffect(() => { db.auth.me().then(setCurrentUser).catch(() => {}); }, []);
@@ -72,16 +70,16 @@ export const LiveDataProvider = ({ children }) => {
   const fetchFromSource = useCallback(async (conn, simId) => {
     if (conn.sourceId === "openlab") {
       const result = await fetchSnapshot(conn.apiKey, conn.username, conn.url, simId || conn.simulationId || null);
-      if (!result?.ok || !result?.data) return { mapped: null, error: result?.message || "OpenLab returned no live data" };
+      if (!result?.ok || !result?.data) return { mapped: null, error: result?.message || "OpenLab returned no live data", reason: result?.reason };
       const mapped = mapOpenLabData(result.data);
       return mapped
         ? { mapped: { ...mapped, sequenceId: mapped.sequenceId ?? result.timestep ?? null, _openlabTimestep: result.timestep, _openlabSimulationId: result.simulationId }, error: null }
-        : { mapped: null, error: "OpenLab returned no numeric channels" };
+        : { mapped: null, error: "OpenLab returned no numeric channels", reason: "no_channels" };
     }
     const result = await fetchConnectorSnapshot(conn);
     return result?.data
       ? { mapped: { ...result.data, source: conn.sourceId, receivedAt: result.receivedAt }, error: null }
-      : { mapped: null, error: "The data source returned no readable measurements" };
+      : { mapped: null, error: result?.message || "The data source returned no readable measurements", reason: "no_channels" };
   }, []);
 
   const startPolling = useCallback((conn, simId) => {
@@ -89,6 +87,7 @@ export const LiveDataProvider = ({ children }) => {
     const generation = generationRef.current;
     const current = () => generation === generationRef.current;
     setFetchStatus("fetching");
+    setFetchError(null);
     setDataHistory([]);
     setLiveData(null);
     let inFlight = false;
@@ -97,10 +96,16 @@ export const LiveDataProvider = ({ children }) => {
       if (inFlight) return;
       inFlight = true;
       try {
-        const r = await fetchFromSource(conn, simId);
+        const result = await fetchFromSource(conn, simId);
         if (!current()) return;
-        if (!r.mapped) { setSimulationActive(false); setFetchStatus("no_sim"); setFetchError(r.error); return; }
-        const stamped = { ...r.mapped, _t: Date.now(), stale: false };
+        if (!result.mapped) {
+          setSimulationActive(false);
+          const status = result.reason === "no_steps" || result.reason === "no_simulations" ? "no_sim" : "no_data";
+          setFetchStatus(status);
+          setFetchError(result.error);
+          return;
+        }
+        const stamped = { ...result.mapped, _t: Date.now(), stale: false };
         stamped.sourceQuality = sourceFreshness({ observedAt: stamped.observedAt, receivedAt: Date.parse(stamped.receivedAt) || Date.now(), sequenceId: stamped.sequenceId, previousSequenceId: lastSequenceRef.current });
         stamped.stale = stamped.sourceQuality.stale || stamped.sourceQuality.repeated || stamped.sourceQuality.clockProblem;
         lastSequenceRef.current = stamped.sequenceId;
@@ -121,7 +126,6 @@ export const LiveDataProvider = ({ children }) => {
       }
     };
 
-    // Smooth the 3 second readings into 200 ms ticks for the live gauges.
     const tick = () => {
       const buffer = lastTwoRef.current;
       if (!buffer.length) return;
@@ -130,7 +134,7 @@ export const LiveDataProvider = ({ children }) => {
       const span = Math.max(1, z._t - a._t);
       const f = Math.min(1.5, Math.max(0, (Date.now() - z._t) / span));
       const out = { ...z, _t: Date.now(), interpolated: true };
-      for (const k of Object.keys(z)) if (typeof a[k] === "number" && typeof z[k] === "number") out[k] = z[k] + (z[k] - a[k]) * f;
+      for (const key of Object.keys(z)) if (typeof a[key] === "number" && typeof z[key] === "number") out[key] = z[key] + (z[key] - a[key]) * f;
       setHiRateTick(out);
     };
 
@@ -151,7 +155,6 @@ export const LiveDataProvider = ({ children }) => {
     setActiveSimulationId(null);
   }, [stopPolling]);
 
-  // Connecting never leaves a half-connected state: any failure resets everything and the error reaches the screen.
   const connect = useCallback(async (conn) => {
     if (conn?.sourceId === "openlab" && !conn?.apiKey) throw new Error("Enter your OpenLab API key to connect.");
     if (conn?.sourceId !== "openlab" && !(conn?.endpoint || conn?.url)) throw new Error("Enter the server address of your data source.");
