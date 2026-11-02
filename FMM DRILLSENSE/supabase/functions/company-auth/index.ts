@@ -1,6 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = new Set(["https://fmmdrillsense.vercel.app", "http://localhost:3000"]);
-const headersFor = (origin: string | null) => ({ ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin" } : {}), "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" });
+const vercelPreviewOrigin = /^https:\/\/fmmdrillsense-[a-z0-9-]+-fmmdrillsense\.vercel\.app$/;
+const isAllowedOrigin = (origin: string | null) => !!origin && (allowedOrigins.has(origin) || vercelPreviewOrigin.test(origin));
+const headersFor = (origin: string | null) => ({ ...(isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin!, "Vary": "Origin" } : {}), "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "86400" });
 const json = (data: unknown, status = 200, origin: string | null = null) => new Response(JSON.stringify(data), { status, headers: { ...headersFor(origin), "Content-Type": "application/json" } });
 const url = Deno.env.get("SUPABASE_URL")!, anon = Deno.env.get("SUPABASE_ANON_KEY")!, service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const authOpts = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -52,7 +54,7 @@ async function workerLogin(req: Request, body: Record<string, unknown>) {
   if (!method) return fail(); if (["paused", "cancelled"].includes(org.billing_status)) return json({ error: "This company's access is suspended. Please contact FMM DrillSense." }, 403, origin);
   const identity = (await sha256(`${org.id}|${normalize(fullName)}|${normalize(jobRole)}`)).slice(0, 32), syntheticEmail = `staff-${identity}@staff.drillsense.invalid`;
   const created = await admin.auth.admin.createUser({ email: syntheticEmail, email_confirm: true, user_metadata: { full_name: fullName, job_role: jobRole }, app_metadata: { worker_org: org.id } });
-  if (created.error && !/already|exists|registered/.some((part) => created.error!.message.toLowerCase().includes(part))) return json({ error: "Could not start your session. Please try again." }, 500, origin);
+  if (created.error && !["already", "exists", "registered"].some((part) => created.error!.message.toLowerCase().includes(part))) return json({ error: "Could not start your session. Please try again." }, 500, origin);
   const link = await admin.auth.admin.generateLink({ type: "magiclink", email: syntheticEmail }), tokenHash = link.data?.properties?.hashed_token; if (link.error || !tokenHash) return json({ error: "Could not start your session. Please try again." }, 500, origin);
   const verified = await anonClient().auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" }), session = verified.data?.session, user = verified.data?.user; if (verified.error || !session || !user) return json({ error: "Could not start your session. Please try again." }, 500, origin);
   await admin.from("login_attempts").insert({ attempt_key: attemptKey, ip, ok: true }); await logLogin(org, { userId: user.id, sessionId: jwtClaims(session.access_token).session_id as string || null, fullName, jobRole, method, ip, userAgent });
@@ -70,8 +72,10 @@ async function recordLogin(req: Request) {
   return json({ logged: await logLogin(org as Org, { userId: user.id, sessionId: jwtClaims(token).session_id as string || null, fullName: profile?.full_name || user.email || "Unknown", jobRole: labels[role] || role, method: user.app_metadata?.provider === "google" ? "google" : "password", ip, userAgent }) }, 200, origin);
 }
 Deno.serve(async (req) => {
-  const origin = req.headers.get("origin"); if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed." }, 403, null);
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: headersFor(origin) }); if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
+  const origin = req.headers.get("origin");
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin not allowed." }, 403, null);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: headersFor(origin) });
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
   const length = Number(req.headers.get("content-length") || 0); if (length > 16000) return json({ error: "Request too large." }, 413, origin);
   let body: Record<string, unknown>; try { const parsed = await req.json(); if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(); body = parsed as Record<string, unknown>; } catch { return json({ error: "Invalid request." }, 400, origin); }
   try { if (body.action === "worker_login") return await workerLogin(req, body); if (body.action === "record_login") return await recordLogin(req); return json({ error: "Unknown action." }, 400, origin); }
