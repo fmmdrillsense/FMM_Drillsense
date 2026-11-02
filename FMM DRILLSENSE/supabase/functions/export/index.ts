@@ -5,8 +5,8 @@ const tables: Record<string, { timeCol: string; wellCol: string | null }> = { dr
 function csvCell(value: unknown) {
   if (value == null) return "";
   let text = typeof value === "object" ? JSON.stringify(value) : String(value);
-  // Defuse spreadsheet formula injection for CSV consumers.
-  if (/^[\s-\u001f]*[=+@-]/.test(text)) text = `'${text}`;
+  // Escape untrusted text that spreadsheet software could interpret as a formula.
+  if (typeof value !== "number" && /^[\s-\u001f]*[=+@-]/.test(text)) text = `'${text}`;
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 function toCsv(rows: Record<string, unknown>[]) {
