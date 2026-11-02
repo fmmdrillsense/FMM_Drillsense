@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import db from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BrainCircuit, AlertTriangle, RefreshCw, WifiOff, Link2, Activity } from "lucide-react";
@@ -21,16 +22,21 @@ function getSignalChecks(liveData, history) {
   if (window.length < 3 || liveData?.stale || liveData?.sourceQuality?.stale || liveData?.sourceQuality?.repeated || liveData?.sourceQuality?.clockProblem) return { ready: false, checks: [] };
   const start = window[0];
   const end = window[window.length - 1];
-  const flowGpm = finite(end.flowDelta) == null ? null : U.lpmToGpm(end.flowDelta);
+  const spanSeconds = Math.max(0, Math.round((end._t - start._t) / 1000));
+  if (spanSeconds < 30) return { ready: false, checks: [], spanSeconds };
+  const recentThree = window.slice(-3);
+  const flowValues = recentThree.map((row) => finite(row.flowDelta) == null ? null : U.lpmToGpm(row.flowDelta));
+  const flowGpm = flowValues[flowValues.length - 1];
+  const sustainedFlow = flowValues.every((value) => value != null && value > 8);
   const pitGainBbl = finite(start.pitVol) != null && finite(end.pitVol) != null ? U.m3ToBbl(end.pitVol - start.pitVol) : null;
   const sppDropPsi = finite(start.spp) != null && finite(end.spp) != null ? U.barToPsi(start.spp - end.spp) : null;
   return {
     ready: true,
-    spanSeconds: Math.max(0, Math.round((end._t - start._t) / 1000)),
+    spanSeconds,
     checks: [
-      { label: "Positive flow imbalance", value: flowGpm, unit: "GPM", threshold: 8, triggered: flowGpm != null && flowGpm > 8, detail: "Flow out minus flow in; positive values only." },
-      { label: "Pit volume gain", value: pitGainBbl, unit: "bbl", threshold: 3, triggered: pitGainBbl != null && pitGainBbl > 3, detail: "Change across the displayed data window." },
-      { label: "Standpipe pressure drop", value: sppDropPsi, unit: "psi", threshold: 150, triggered: sppDropPsi != null && sppDropPsi > 150, detail: "Drop across the displayed data window." },
+      { label: "Positive flow imbalance", value: flowGpm, unit: "GPM", threshold: 8, triggered: sustainedFlow, detail: "Flow out minus flow in must exceed the threshold for three consecutive samples." },
+      { label: "Pit volume gain", value: pitGainBbl, unit: "bbl", threshold: 3, triggered: pitGainBbl != null && pitGainBbl > 3, detail: "Change across the full 30-second-or-longer data window." },
+      { label: "Standpipe pressure drop", value: sppDropPsi, unit: "psi", threshold: 150, triggered: sppDropPsi != null && sppDropPsi > 150, detail: "Drop across the full 30-second-or-longer data window." },
     ],
   };
 }
@@ -62,7 +68,7 @@ export default function AIRiskCenter() {
     setAnalysisError("");
     try {
       const prompt = `Summarize these verified live OpenLab readings and their timestamps only. Do not call any condition a kick, loss, or failure; do not give operational instructions or claim a probability. Distinguish observed values from interpretation and clearly state missing rig state, pump status, and formation limits. Signal checks are screening indicators only, not validated diagnoses. Data window: ${signalSummary.spanSeconds ?? 0} seconds. Readings (OpenLab normalized units): ${readings.map(([name, value, unit]) => `${name}: ${value ?? "missing"} ${unit}`).join("; ")}. Screening checks: ${signalSummary.checks.map((c) => `${c.label}: ${fmt(c.value)} ${c.unit}, threshold ${c.threshold}, ${c.triggered ? "crossed" : "not crossed"}`).join("; ")}.`;
-      const result = await globalThis.__DRILLSENSE_DB__?.integrations?.Core?.InvokeLLM?.({ prompt });
+      const result = await db.integrations.Core.InvokeLLM({ prompt });
       if (typeof result !== "string" || !result.trim()) throw new Error("AI service returned no summary.");
       setAiAnalysis(result);
     } catch (error) {
@@ -76,7 +82,7 @@ export default function AIRiskCenter() {
     <div><span className="sea-bar mb-3" aria-hidden="true" /><h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">AI Risk Center</h1><p className="mt-0.5 text-sm text-muted-foreground">Live data from <span className="font-medium text-primary">{connection?.sourceName || "OpenLab"}</span></p></div>
     <div role="note" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><p>These are unit-aware screening checks, not validated probabilities or a kick detector. A crossed threshold is not a diagnosis; no crossed threshold does not establish that the well is safe. Follow the approved rig procedures and supervisor direction.</p></div>
     <section className="rounded-xl border border-border bg-card p-5"><div className="mb-4 flex items-center gap-2"><Activity className="h-4 w-4 text-primary" /><h2 className="font-semibold">Screening indicators</h2><Badge variant="outline" className="ml-auto">30-second window</Badge></div>
-      {!signalSummary.ready ? <p className="text-sm text-muted-foreground">Waiting for at least three fresh samples. No screening conclusion is available yet.</p> : <div className="grid gap-3 md:grid-cols-3">{signalSummary.checks.map((check) => <div key={check.label} className={`rounded-lg border p-4 ${check.triggered ? "border-warning/40 bg-warning/5" : "border-border bg-secondary/20"}`}><p className="text-sm font-semibold">{check.label}</p><p className="mt-2 font-mono text-xl">{fmt(check.value)} <span className="text-xs text-muted-foreground">{check.unit}</span></p><p className="mt-1 text-xs text-muted-foreground">Threshold: &gt; {check.threshold} {check.unit}. {check.detail}</p><Badge variant="outline" className="mt-3">{check.triggered ? "Threshold crossed" : check.value == null ? "Reading unavailable" : "No listed threshold crossed"}</Badge></div>)}</div>}
+      {!signalSummary.ready ? <p className="text-sm text-muted-foreground">Waiting for at least three fresh samples spanning 30 seconds. No screening conclusion is available yet.</p> : <div className="grid gap-3 md:grid-cols-3">{signalSummary.checks.map((check) => <div key={check.label} className={`rounded-lg border p-4 ${check.triggered ? "border-warning/40 bg-warning/5" : "border-border bg-secondary/20"}`}><p className="text-sm font-semibold">{check.label}</p><p className="mt-2 font-mono text-xl">{fmt(check.value)} <span className="text-xs text-muted-foreground">{check.unit}</span></p><p className="mt-1 text-xs text-muted-foreground">Threshold: &gt; {check.threshold} {check.unit}. {check.detail}</p><Badge variant="outline" className="mt-3">{check.triggered ? "Threshold crossed" : check.value == null ? "Reading unavailable" : "No listed threshold crossed"}</Badge></div>)}</div>}
     </section>
     <section className="rounded-xl border border-border bg-card p-5"><h2 className="mb-4 font-semibold">Live readings</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{readings.map(([label, value, unit]) => <div key={label} className="rounded-lg border border-border bg-secondary/20 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-mono text-lg">{fmt(value, 2)} <span className="text-xs text-muted-foreground">{unit}</span></p></div>)}</div><p className="mt-4 text-xs text-muted-foreground">Data timestamp: {liveData.observedAt || liveData.time || "not supplied"}. Sample quality: {liveData.sourceQuality?.stale || liveData.stale ? "stale" : liveData.sourceQuality?.repeated ? "repeated" : "not flagged stale/repeated"}.</p></section>
     <section className="rounded-xl border border-border bg-card p-5"><div className="mb-3 flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><BrainCircuit className="h-4 w-4 text-primary" />AI reading summary</h2><Button size="sm" variant="outline" onClick={handleAIAnalysis} disabled={analysisLoading || !signalSummary.ready}>{analysisLoading && <RefreshCw className="mr-2 h-3 w-3 animate-spin" />}{analysisLoading ? "Summarizing..." : "Summarize readings"}</Button></div>{analysisError && <p role="alert" className="mb-2 text-sm text-destructive">{analysisError}</p>}{aiAnalysis ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{aiAnalysis}</p> : <p className="text-sm text-muted-foreground">AI will summarize the observed readings only. It will not diagnose a kick or recommend control actions.</p>}</section>
