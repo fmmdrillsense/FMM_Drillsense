@@ -58,8 +58,10 @@ export function useThresholdAlerts({ liveData, wellName, wellId }) {
       pitWindow.current = { sample: liveData, startedAt: now };
       return;
     }
-    if (!pitWindow.current || now - pitWindow.current.startedAt >= PIT_BASELINE_MS) pitWindow.current = { sample: liveData, startedAt: now };
-    detectBreaches(liveData, { ...previousSample.current, pitVol: pitWindow.current.sample?.pitVol }, thresholds.current, liveData.sourceQuality).forEach(fire);
+    if (!pitWindow.current) pitWindow.current = { sample: previousSample.current, startedAt: now };
+    const baseline = { ...previousSample.current, pitVol: pitWindow.current.sample?.pitVol };
+    detectBreaches(liveData, baseline, thresholds.current, liveData.sourceQuality).forEach(fire);
     previousSample.current = liveData;
+    if (now - pitWindow.current.startedAt >= PIT_BASELINE_MS) pitWindow.current = { sample: liveData, startedAt: now };
   }, [liveData, fire]);
 }
