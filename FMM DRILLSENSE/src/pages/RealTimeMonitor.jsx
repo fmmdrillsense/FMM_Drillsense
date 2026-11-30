@@ -24,9 +24,9 @@ import { Link } from "react-router-dom";
 function LiveGauge({ label, value, unit, min, max, warn, crit, dec = 1, tooltip }) {
   const [showTip, setShowTip] = useState(false);
   if (value == null) return (
-    <div className="rounded-xl border border-border bg-card p-4 opacity-40 flex flex-col gap-1">
+    <div className="rounded-xl border border-dashed border-border bg-secondary/20 p-4 flex flex-col gap-1">
       <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">{label}</span>
-      <div className="text-2xl font-bold font-mono text-muted-foreground">—</div>
+      <div className="text-xl font-semibold font-mono text-muted-foreground">—</div>\n      <div className="text-[10px] text-muted-foreground">Not supplied by source</div>
       <div className="text-[10px] text-muted-foreground">{unit}</div>
     </div>
   );
@@ -170,7 +170,7 @@ export default function RealTimeMonitor() {
   // Gauges — units match OpenLab UI: bar, L/min, SG, m/h, kN, kNm, m³, rpm.
   const GAUGE_DEFS = [
     { label: "Flow In", key: "flowIn", unit: "L/min", min: 0, max: 4000, tooltip: "Drilling-mud volumetric flow into the well. OpenLab reports m³/s; shown here as L/min." },
-    { label: "Flow Out", key: "flowOut", unit: "L/min", min: 0, max: 4000, warn: (p.flowIn || 0) + 30, crit: (p.flowIn || 0) + 57, tooltip: "Return flow. Sustained Out > In suggests influx (kick)." },
+    { label: "Flow Out", key: "flowOut", unit: "L/min", min: 0, max: 4000, warn: p.flowIn != null ? p.flowIn + 30.3 : undefined, crit: p.flowIn != null ? p.flowIn + 56.8 : undefined, tooltip: "Return flow. Sustained Out > In suggests influx (kick)." },
     { label: "Flow Δ (Out − In)", key: "flowDelta", unit: "L/min", min: -60, max: 200, warn: 30.3, crit: 56.8, tooltip: "Display thresholds correspond to the detection engine limits of 8 and 15 GPM. Confirm against the live well state and approved procedure." },
     { label: "Standpipe Pressure", key: "spp", unit: "bar", min: 0, max: 350, dec: 1, tooltip: "Pressure in the drill string. Interpret against the well-specific hydraulic programme and recent trend; no universal alarm limit is applied here." },
     { label: "ECD", key: "ecd", unit: "SG", min: 1.0, max: 2.0, dec: 2, tooltip: "Equivalent Circulating Density. Compare with the well-specific pore-pressure / fracture-gradient window; no universal alarm limit is applied." },
