@@ -232,6 +232,9 @@
   align-self: start; padding: clamp(28px, 3.4vw, 44px); background: var(--ds-midnight);
   border: 1px solid var(--ds-line); border-radius: 4px; animation: ds-fade-up 0.35s ease both;
 }
+.ds-caps__monitor-visual { display: grid; gap: 22px; }
+.ds-caps__monitor-image { display: block; width: 100%; height: auto; max-height: 620px; object-fit: cover; border: 1px solid var(--ds-line-strong); border-radius: 4px; }
+.ds-caps__monitor-visual .ds-textlink { justify-self: start; }
 .ds-caps__module {
   display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px 6px 10px;
   border: 1px solid var(--ds-line-strong); border-radius: 3px;
