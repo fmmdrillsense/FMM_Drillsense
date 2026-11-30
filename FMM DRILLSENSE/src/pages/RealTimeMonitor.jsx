@@ -149,7 +149,7 @@ export default function RealTimeMonitor() {
   const p = liveData || {};
 
   const flowDelta = p.flowDelta;
-  // L/min thresholds: 8 GPM ≈ 30 L/min, 15 GPM ≈ 57 L/min. Gas in L/min: 50 warn, 150 crit.
+  // Live values are normalized to L/min. Screening thresholds are applied only where configured by the detection rules.
   // Screening thresholds mirror the kick engine's flow limits (8 / 15 GPM converted to L/min)
   // and gas limits. These are review prompts, never a stand-alone well-safety determination.
   const hasScreeningInputs = flowDelta != null || p.gas != null;
@@ -171,14 +171,14 @@ export default function RealTimeMonitor() {
   const GAUGE_DEFS = [
     { label: "Flow In", key: "flowIn", unit: "L/min", min: 0, max: 4000, tooltip: "Drilling-mud volumetric flow into the well. OpenLab reports m³/s; shown here as L/min." },
     { label: "Flow Out", key: "flowOut", unit: "L/min", min: 0, max: 4000, warn: (p.flowIn || 0) + 30, crit: (p.flowIn || 0) + 57, tooltip: "Return flow. Sustained Out > In suggests influx (kick)." },
-    { label: "Flow Δ (Out − In)", key: "flowDelta", unit: "L/min", min: -60, max: 200, warn: 30, crit: 57, tooltip: ">30 L/min caution, >57 L/min possible kick." },
-    { label: "Standpipe Pressure", key: "spp", unit: "bar", min: 0, max: 350, warn: 280, crit: 310, dec: 1, tooltip: "Pressure in the drill string (SI: Pa, shown in bar)." },
-    { label: "ECD", key: "ecd", unit: "SG", min: 1.0, max: 2.0, warn: 1.70, crit: 1.85, dec: 2, tooltip: "Equivalent Circulating Density (kg/m³ ÷ 1000). Must stay between pore pressure and fracture gradient." },
-    { label: "Gas Flow Out", key: "gas", unit: "L/min", min: 0, max: 500, warn: 50, crit: 150, dec: 0, tooltip: "Gas in returns. Spikes can indicate a kick or gas zone." },
-    { label: "ROP", key: "rop", unit: "m/h", min: 0, max: 60, warn: 50, tooltip: "Rate of penetration. Sudden rise can indicate softer rock or gas zone." },
-    { label: "Weight on Bit", key: "wob", unit: "kN", min: 0, max: 300, warn: 250, tooltip: "Axial force applied on the bit (N → kN)." },
-    { label: "Surface RPM", key: "rpm", unit: "rpm", min: 0, max: 250, warn: 200, dec: 0, tooltip: "Top-drive rotary speed." },
-    { label: "Surface Torque", key: "torque", unit: "kNm", min: 0, max: 50, warn: 35, crit: 45, dec: 1, tooltip: "Rotational resistance on the drill string (Nm → kNm)." },
+    { label: "Flow Δ (Out − In)", key: "flowDelta", unit: "L/min", min: -60, max: 200, warn: 30.3, crit: 56.8, tooltip: "Display thresholds correspond to the detection engine limits of 8 and 15 GPM. Confirm against the live well state and approved procedure." },
+    { label: "Standpipe Pressure", key: "spp", unit: "bar", min: 0, max: 350, dec: 1, tooltip: "Pressure in the drill string. Interpret against the well-specific hydraulic programme and recent trend; no universal alarm limit is applied here." },
+    { label: "ECD", key: "ecd", unit: "SG", min: 1.0, max: 2.0, dec: 2, tooltip: "Equivalent Circulating Density. Compare with the well-specific pore-pressure / fracture-gradient window; no universal alarm limit is applied." },
+    { label: "Gas Flow Out", key: "gas", unit: "L/min", min: 0, max: 500, warn: 150, crit: 300, dec: 0, tooltip: "Gas in returns. The display thresholds mirror the current detection rule; verify sensor units, calibration and operating context." },
+    { label: "ROP", key: "rop", unit: "m/h", min: 0, max: 60, tooltip: "Rate of penetration. Interpret against formation, bit, operating mode and the well programme." },
+    { label: "Weight on Bit", key: "wob", unit: "kN", min: 0, max: 300, tooltip: "Axial force applied on the bit. Compare with the bit and drilling programme." },
+    { label: "Surface RPM", key: "rpm", unit: "rpm", min: 0, max: 250, dec: 0, tooltip: "Top-drive rotary speed. Interpret against the selected BHA, bit and operating programme." },
+    { label: "Surface Torque", key: "torque", unit: "kNm", min: 0, max: 50, dec: 1, tooltip: "Rotational resistance on the drill string. Compare with the well baseline and torque / drag model." },
     { label: "Pit Volume", key: "pitVol", unit: "m³", min: 0, max: 200, dec: 1, tooltip: "Active pit volume (m³). Increase while drilling indicates fluid entering the well." },
     { label: "Hook Load", key: "hookLoad", unit: "kN", min: 0, max: 3000, dec: 0, tooltip: "Hookload at the top drive (N → kN)." },
     { label: "Bit Depth", key: "bitDepth", unit: "m", min: 0, max: 6000, dec: 1, tooltip: "Drill bit measured depth." },
@@ -390,13 +390,13 @@ export default function RealTimeMonitor() {
                   "rounded-xl border p-5",
                   safetyStatus === "DANGER" ? "border-critical/40 bg-critical/10" :
                   safetyStatus === "CAUTION" ? "border-warning/30 bg-warning/5" :
-                  "border-success/20 bg-success/5"
+                  "border-primary/20 bg-primary/[0.035]"
                 )}>
                   <SectionHeader
                     icon={ShieldAlert}
                     title="Well-control screening indicators"
                     subtitle="A screening aid for selected indicators. A threshold crossing is not a diagnosis; no trigger does not establish that the well is safe."
-                    color={safetyStatus === "DANGER" ? "text-critical" : safetyStatus === "CAUTION" ? "text-warning" : "text-success"}
+                    color={safetyStatus === "DANGER" ? "text-critical" : safetyStatus === "CAUTION" ? "text-warning" : "text-primary"}
                     badge={<Badge variant="outline" className="text-[10px]">Auto-monitoring L1+L2</Badge>}
                   />
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
