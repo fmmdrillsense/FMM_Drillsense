@@ -16,6 +16,7 @@ import ConnectionPanel from "@/components/monitor/ConnectionPanel";
 import KickDetectionEngine from "@/components/monitor/KickDetectionEngine";
 import SetpointsPanel from "@/components/monitor/SetpointsPanel";
 import MultiTagChart from "@/components/monitor/MultiTagChart";
+import PageHeader from "@/components/layout/PageHeader";
 import { useLiveData } from "@/lib/LiveDataContext";
 
 import { Link } from "react-router-dom";
@@ -190,39 +191,25 @@ export default function RealTimeMonitor() {
   return (
     <div className="space-y-5">
 
-      {/* ── Page Header ──────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <span className="sea-bar mb-3" aria-hidden="true" />
-          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">Live Monitor</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {isLive
-              ? `Streaming from ${connection?.sourceName} in real time`
-              : isConnected
-              ? `Connected to ${connection?.sourceName} — waiting for simulation`
-              : "Connect a live data source below to begin real-time monitoring"}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Safety status pill */}
-          <div className={cn("flex items-center gap-2 px-4 py-2 rounded-xl border font-bold text-sm", safetyConf.bg, safetyConf.border, safetyConf.color)}>
-            <span className={cn("w-2 h-2 rounded-full", safetyConf.dot)} />
-            {safetyConf.label}
-          </div>
-          {isLive && (
-            <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/10 border border-primary/20">
-              <Wifi className="w-3.5 h-3.5 text-primary animate-pulse" />
-              <span className="text-xs font-bold font-mono text-primary">LIVE</span>
-              <span className="text-[10px] text-muted-foreground font-mono">{dataHistory.length} pts</span>
+      <PageHeader
+        eyebrow="Operations · Live telemetry"
+        title="Live Monitor"
+        description={isLive
+          ? `Streaming from ${connection?.sourceName || "connected source"} in real time.`
+          : isConnected
+            ? `Connected to ${connection?.sourceName || "data source"} — waiting for simulation data.`
+            : "Connect a drilling data source to begin real-time monitoring."}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className={cn("flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] font-semibold", safetyConf.bg, safetyConf.border, safetyConf.color)}>
+              <span className={cn("h-2 w-2 rounded-full", safetyConf.dot)} />
+              {safetyConf.label}
             </div>
-          )}
-          <Link to="/guide">
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs">
-              <BookOpen className="w-3.5 h-3.5" /> How to use
-            </Button>
-          </Link>
-        </div>
-      </div>
+            {isLive && <div className="flex items-center gap-2 rounded-lg border border-success/20 bg-success/5 px-3 py-2 text-[11px] font-semibold text-success"><Wifi className="h-3.5 w-3.5" /> LIVE <span className="font-mono font-normal">{dataHistory.length} samples</span></div>}
+            <Link to="/guide"><Button size="sm" variant="outline" className="gap-1.5 text-xs"><BookOpen className="h-3.5 w-3.5" /> How to use</Button></Link>
+          </div>
+        }
+      />
 
       {/* ── Step 1: Connection panel (collapsible) ──────── */}
       <div className="rounded-xl border border-border bg-card/50">
