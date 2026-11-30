@@ -66,17 +66,18 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, mobileOp
                 <span className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>{group.label}</span>
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open ? "rotate-0" : "-rotate-90", collapsed && "lg:hidden")} />
               </button>
-              {open && <ul className={cn("mt-1 space-y-0.5", collapsed && "lg:hidden")}>
+              {(open || collapsed) && <ul className={cn("mt-1 space-y-0.5", collapsed && "lg:block")}>
                 {group.items.map((item) => {
                   const active = isActivePath(location.pathname, item.path);
                   const Icon = item.icon;
                   return <li key={item.path}><Link to={item.path} onClick={onCloseMobile} title={collapsed ? item.label : undefined} aria-current={active ? "page" : undefined} className={cn(
                     "group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[12.5px] transition-colors",
+                    collapsed && "lg:justify-center lg:px-0",
                     active ? "bg-white/[0.10] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]" : "text-slate-400 hover:bg-white/[0.055] hover:text-slate-100"
                   )}>
                     {active && <span className="absolute inset-y-2 left-0 w-[2px] rounded-r bg-[#55c7d8]" />}
                     <Icon className={cn("h-[16px] w-[16px] flex-shrink-0", active ? "text-[#65d0df]" : "text-slate-500 group-hover:text-slate-200")} />
-                    <span className="truncate">{item.label}</span>
+                    <span className={cn("truncate", collapsed && "lg:sr-only")}>{item.label}</span>
                   </Link></li>;
                 })}
               </ul>}
