@@ -12,8 +12,10 @@ export function detectBreaches(live, baseline, thresholds = DEFAULT_THRESHOLDS, 
   if (!live) return breaches;
   const flowDelta = finite(live.flowDelta);
   const flow = flowDelta == null ? null : F.lpmToGpm(flowDelta);
-  // A positive delta (returns exceed input) is the relevant influx signal. Negative delta is not a kick indicator.
+  // Positive flow delta can indicate influx; negative flow delta can indicate losses.
+  // Both are investigation prompts and must be checked against pump state and rig operations.
   if (flow != null && flow > thresholds.flow_rate) breaches.push({ param: "flow_delta", title: "Flow Imbalance Detected", description: `Flow out exceeds flow in by ${flow.toFixed(1)} GPM; review the trend and verify with a flow check.`, severity: flow > thresholds.flow_rate * 2 ? "critical" : "warning", type: "flow_imbalance", actual: flow, threshold: thresholds.flow_rate, recommended_action: "Verify sensors, pump state, and perform a flow check under the approved rig procedure." });
+  else if (flow != null && flow < -thresholds.flow_rate) breaches.push({ param: "flow_delta", title: "Flow Deficit Detected", description: `Flow in exceeds flow out by ${Math.abs(flow).toFixed(1)} GPM; investigate possible losses and verify the operating state.`, severity: Math.abs(flow) > thresholds.flow_rate * 2 ? "critical" : "warning", type: "flow_deficit", actual: flow, threshold: -thresholds.flow_rate, recommended_action: "Check active pits, surface transfers, pump state and sensor validity; follow the approved loss-response procedure." });
 
   const priorPit = finite(baseline?.pitVol);
   const currentPit = finite(live.pitVol);
@@ -36,9 +38,9 @@ export function detectBreaches(live, baseline, thresholds = DEFAULT_THRESHOLDS, 
   if (expectedEcd != null && ecd != null && Math.abs(ecd - expectedEcd) > thresholds.ecd_deviation) breaches.push({ param: "ecd_deviation", title: "ECD Deviation", description: `ECD differs from expected by ${Math.abs(ecd - expectedEcd).toFixed(2)} SG; threshold is ${thresholds.ecd_deviation} SG.`, severity: Math.abs(ecd - expectedEcd) > thresholds.ecd_deviation * 2 ? "critical" : "warning", type: "ecd_deviation", actual: ecd - expectedEcd, threshold: thresholds.ecd_deviation, recommended_action: "Validate inputs, operating state, and the engineering model before acting." });
 
   const qualityFlags = [];
-  if (quality?.stale) qualityFlags.push("stale");
-  if (quality?.repeated) qualityFlags.push("repeated");
-  if (quality?.clockProblem || quality?.clock_problem) qualityFlags.push("clock problem");
+  if (quality?.stale || quality?.sourceStatus === "stale") qualityFlags.push("stale");
+  if (quality?.repeated || quality?.sourceStatus === "repeated") qualityFlags.push("repeated");
+  if (quality?.clockProblem || quality?.clock_problem || quality?.sourceStatus === "clock_problem") qualityFlags.push("clock problem");
   if (qualityFlags.length) breaches.push({ param: "data_quality", title: "Live Data Quality Issue", description: `Source data is ${qualityFlags.join(", ")}. Do not treat this sample as fresh evidence.`, severity: "warning", type: "data_quality", actual: null, threshold: null, recommended_action: "Check the rig source, timestamp, and sensor status before interpreting this reading." });
   return breaches;
 }
