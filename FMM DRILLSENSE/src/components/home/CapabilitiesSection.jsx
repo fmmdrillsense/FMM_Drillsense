@@ -59,7 +59,7 @@ export default function CapabilitiesSection() {
             {current.id === "monitoring" ? (
               <div className="ds-caps__monitor-visual">
                 <img
-                  src="/media/ghanaian-control-room.jpg"
+                  src="/media/Ghanaian%20Engineer%20in%20Control%20Room.png"
                   alt="Ghanaian drilling engineer monitoring operations in a control room"
                   className="ds-caps__monitor-image"
                   loading="lazy"
