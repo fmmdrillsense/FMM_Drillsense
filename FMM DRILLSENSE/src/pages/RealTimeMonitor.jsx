@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   WifiOff, Wifi, AlertOctagon, ShieldAlert, Activity,
-  RefreshCw, ExternalLink, PlayCircle, BookOpen, Gauge,
-  TrendingUp, Droplets, Zap, Info, ChevronDown, ChevronRight, Plug, Trash2
+  RefreshCw, PlayCircle, BookOpen, Gauge,
+  TrendingUp, Info, ChevronDown, ChevronRight, Plug, Trash2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ConnectionPanel from "@/components/monitor/ConnectionPanel";
@@ -91,7 +91,7 @@ function AlertBanner({ alert, onDismiss }) {
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-bold">{alert.title}</span>
           <Badge variant="outline" className="text-[10px] opacity-80">{alert.detection_level}</Badge>
-          <span className="text-[10px] opacity-70 ml-auto">{alert.ai_confidence}% confidence</span>
+          <span className="text-[10px] opacity-70 ml-auto">{alert.ai_confidence != null ? `${alert.ai_confidence}% model estimate` : "Rule-based screening"}</span>
         </div>
         <p className="text-xs opacity-90 mt-0.5">{alert.description}</p>
         {alert.recommended_action && (
@@ -453,7 +453,7 @@ export default function RealTimeMonitor() {
                   <SectionHeader
                     icon={Activity}
                     title="Key Drilling Parameters"
-                    subtitle="Most critical values updated every second from your connected source."
+                    subtitle="Latest values from the connected source; channels not supplied by the source remain unavailable."
                     badge={<span className="text-[10px] text-success font-mono font-bold">● REAL DATA</span>}
                   />
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -478,7 +478,7 @@ export default function RealTimeMonitor() {
                   <Info className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-muted-foreground">
                     Hover the <Info className="w-3 h-3 inline mx-0.5" /> icon on any gauge to learn what that parameter means.
-                    Color changes: <span className="text-warning">Yellow</span> = high, <span className="text-critical">Red</span> = alert threshold exceeded.
+                    Only parameters with configured screening thresholds are colour-coded. Compare other readings with the well-specific operating programme.
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
