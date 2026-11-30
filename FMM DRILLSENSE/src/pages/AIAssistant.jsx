@@ -148,7 +148,7 @@ export default function AIAssistant() {
 
   return (
     <NoConnectionGate>
-    <div className="flex flex-col h-[calc(100vh-150px)]">
+    <div className="mx-auto flex h-[calc(100dvh-170px)] min-h-[520px] w-full max-w-[1600px] flex-col">
       <div className="flex items-center justify-between mb-4 flex-shrink-0">
         <div>
           <span className="sea-bar mb-3" aria-hidden="true" />
@@ -162,7 +162,7 @@ export default function AIAssistant() {
         </div>
       </div>
 
-      <div className="flex flex-1 gap-6 min-h-0">
+      <div className="flex min-h-0 flex-1 gap-5">
         <div className="flex-1 flex flex-col rounded-xl border border-border bg-card overflow-hidden">
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map((msg, i) => (
@@ -188,7 +188,7 @@ export default function AIAssistant() {
             </form>
           </div>
         </div>
-        <div className="w-72 flex-shrink-0 space-y-4">
+        <div className="hidden w-64 flex-shrink-0 space-y-4 xl:block">
           <div className="rounded-xl border border-border bg-card p-4"><h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-primary" /> Quick Queries</h2><div className="space-y-2">{QUICK_PROMPTS.map((qp, i) => <button key={i} className="w-full text-left text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 rounded-lg px-3 py-2.5 transition-colors border border-border/50 hover:border-primary/30" onClick={() => sendMessage(qp.prompt)} disabled={loading}>{qp.label}</button>)}</div></div>
           <div className="rounded-xl border border-border bg-card p-4"><h2 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider flex items-center gap-1.5"><BookOpen className="w-3.5 h-3.5 text-primary" /> Capabilities</h2><div className="space-y-2">{[{ icon: AlertTriangle, label: "Well Control Expert", color: "text-critical" }, { icon: Activity, label: "Real-Time Analysis", color: "text-primary" }, { icon: Zap, label: "ROP Optimization", color: "text-success" }, { icon: BrainCircuit, label: "Anomaly Detection", color: "text-accent" }].map((cap, i) => <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground"><cap.icon className={cn("w-3.5 h-3.5", cap.color)} /><span>{cap.label}</span></div>)}</div></div>
           <div className="rounded-xl border border-warning/20 bg-warning/5 p-4"><p className="text-[11px] text-warning font-medium mb-1">Safety Notice</p><p className="text-[10px] text-muted-foreground leading-relaxed">AI recommendations are advisory only. All well control decisions require qualified drilling supervisor approval. Always follow your company's well control procedures.</p></div>
