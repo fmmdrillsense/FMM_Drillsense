@@ -56,15 +56,34 @@ export default function CapabilitiesSection() {
           </div>
 
           <div id="ds-cap-panel" className="ds-caps__panel" role="tabpanel" aria-labelledby={`ds-cap-tab-${current.id}`} key={current.id}>
-            <div className="ds-caps__module">
-              <Icon aria-hidden="true" />
-              <span>In the app: {current.module}</span>
-            </div>
-            <p className="ds-caps__summary">{current.summary}</p>
-            <ul className="ds-caps__points">
-              {current.points.map((p) => <li key={p}>{p}</li>)}
-            </ul>
-            <Link to="/login" className="ds-textlink">Sign in to open {current.module.split(" · ")[0]} <ArrowRight aria-hidden="true" /></Link>
+            {current.id === "monitoring" ? (
+              <div className="ds-caps__monitor-visual">
+                <img
+                  src="/media/ghanaian-control-room.jpg"
+                  alt="Ghanaian drilling engineer monitoring operations in a control room"
+                  className="ds-caps__monitor-image"
+                  loading="lazy"
+                />
+                <a
+                  href="https://fmmdrillsense-ipdg6zdmn-fmmdrillsense.vercel.app/login"
+                  className="ds-textlink"
+                >
+                  Sign in to open Live Monitor <ArrowRight aria-hidden="true" />
+                </a>
+              </div>
+            ) : (
+              <>
+                <div className="ds-caps__module">
+                  <Icon aria-hidden="true" />
+                  <span>In the app: {current.module}</span>
+                </div>
+                <p className="ds-caps__summary">{current.summary}</p>
+                <ul className="ds-caps__points">
+                  {current.points.map((p) => <li key={p}>{p}</li>)}
+                </ul>
+                <Link to="/login" className="ds-textlink">Sign in to open {current.module.split(" · ")[0]} <ArrowRight aria-hidden="true" /></Link>
+              </>
+            )}
           </div>
         </div>
       </div>
