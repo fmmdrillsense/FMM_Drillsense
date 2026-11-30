@@ -154,7 +154,7 @@ export default function AIAssistant() {
         eyebrow="AI & support"
         title="AI Drilling Copilot"
         description="Conversational drilling decision support. Recommendations remain advisory and require qualified engineer review."
-        actions={<div className="flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/[0.04] px-3 py-2"><BrainCircuit className="h-4 w-4 text-primary" /><span className="text-xs font-medium text-primary">DrillSense AI service</span><span className="h-1.5 w-1.5 rounded-full bg-success" /></div>}
+        actions={<div className="flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/[0.04] px-3 py-2"><BrainCircuit className="h-4 w-4 text-primary" /><span className="text-xs font-medium text-primary">AI assistant</span></div>}
       />
 
       <div className="flex min-h-0 flex-1 gap-5">
