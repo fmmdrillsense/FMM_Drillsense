@@ -59,7 +59,7 @@ export default function AppLayout() {
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />
-      <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-200", collapsed ? "lg:pl-[72px]" : "lg:pl-64")}>
+      <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-200", collapsed ? "lg:pl-[76px]" : "lg:pl-[264px]")}>
         <TopBar onOpenMenu={() => setMobileOpen(true)} />
         <TrialBanner />
         <main id="main-content" tabIndex={-1} className="app-main min-w-0 flex-1 overflow-x-clip px-4 py-6 focus:outline-none sm:px-6 lg:px-8 xl:px-10 xl:py-8">
