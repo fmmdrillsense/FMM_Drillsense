@@ -3,6 +3,7 @@ const db = globalThis.__DRILLSENSE_DB__ || { auth:{ isAuthenticated: async()=>fa
 import { useState, useRef, useEffect } from "react";
 
 import NoConnectionGate from "@/components/NoConnectionGate";
+import PageHeader from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -149,18 +150,12 @@ export default function AIAssistant() {
   return (
     <NoConnectionGate>
     <div className="mx-auto flex h-[calc(100dvh-170px)] min-h-[520px] w-full max-w-[1600px] flex-col">
-      <div className="flex items-center justify-between mb-4 flex-shrink-0">
-        <div>
-          <span className="sea-bar mb-3" aria-hidden="true" />
-          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">AI Drilling Copilot</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Conversational AI drilling engineer • Available 24/7</p>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 border border-primary/20">
-          <BrainCircuit className="w-4 h-4 text-primary" />
-          <span className="text-xs font-medium text-primary">DrillSense AI Online</span>
-          <div className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="AI & support"
+        title="AI Drilling Copilot"
+        description="Conversational drilling decision support. Recommendations remain advisory and require qualified engineer review."
+        actions={<div className="flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/[0.04] px-3 py-2"><BrainCircuit className="h-4 w-4 text-primary" /><span className="text-xs font-medium text-primary">DrillSense AI service</span><span className="h-1.5 w-1.5 rounded-full bg-success" /></div>}
+      />
 
       <div className="flex min-h-0 flex-1 gap-5">
         <div className="flex-1 flex flex-col rounded-xl border border-border bg-card overflow-hidden">
