@@ -104,8 +104,8 @@ function DepthGraphCard({ graph, profiles }) {
 
 export default function MultiTagChart({ dataHistory = [], profiles }) {
   const { fetchStatus, fetchError, connection } = useLiveData();
-  const [timeSelected, setTimeSelected] = useState(() => TIME_GRAPHS.map((graph) => graph.id));
-  const [depthSelected, setDepthSelected] = useState(() => DEPTH_GRAPHS.map((graph) => graph.id));
+  const [timeSelected, setTimeSelected] = useState(["flowRate", "spp", "pitVolumes", "gasFlow", "bhPwdEcd"]);
+  const [depthSelected, setDepthSelected] = useState(["ecd", "pressure"]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [annotations, setAnnotations] = useState(loadAnnotations);
   const [selectedPoint, setSelectedPoint] = useState(null);

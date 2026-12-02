@@ -124,10 +124,10 @@ export default function PlatformGuide() {
   };
 
   return (
-    <div className="flex gap-6 min-h-screen">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
 
       {/* ── Sticky sidebar nav ─────────────────────────── */}
-      <aside className="hidden lg:block w-52 flex-shrink-0">
+      <aside className="hidden min-w-0 lg:sticky lg:top-20 lg:block">
         <div className="sticky top-4 rounded-xl border border-border bg-card p-3 space-y-1">
           <div className="flex items-center gap-2 px-3 py-2 mb-2 border-b border-border">
             <BookOpen className="w-4 h-4 text-primary" />
@@ -141,10 +141,10 @@ export default function PlatformGuide() {
       </aside>
 
       {/* ── Content ────────────────────────────────────── */}
-      <div className="flex-1 min-w-0 space-y-3 pb-20">
+      <div className="min-w-0 space-y-4 pb-12">
 
         {/* Hero */}
-        <div className="sea-hero p-7 mb-5">
+        <div className="sea-hero p-6 sm:p-7">
           <div className="flex items-center gap-3 mb-2">
             <BookOpen className="w-6 h-6 text-sea-glow" />
             <h1 className="text-2xl font-semibold tracking-tight">DrillSense Platform Guide</h1>

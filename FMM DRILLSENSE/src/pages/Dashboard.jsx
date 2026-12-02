@@ -28,18 +28,18 @@ const STALE_AFTER_MS = 15000;
 // Units below are those produced by the OpenLab mapping in LiveDataContext.
 // Other connectors return normalised values whose units are reported by the source.
 const LIVE_KPIS = [
-  { key: "bitDepth", title: "Bit depth", unit: "m", digits: 1 },
-  { key: "holeDepth", title: "Hole depth", unit: "m", digits: 1 },
-  { key: "rop", title: "Rate of penetration", unit: "m/h", digits: 1 },
-  { key: "wob", title: "Weight on bit", unit: "kN", digits: 1 },
-  { key: "rpm", title: "Surface RPM", unit: "rpm", digits: 0 },
-  { key: "torque", title: "Surface torque", unit: "kN·m", digits: 2 },
-  { key: "spp", title: "Standpipe pressure", unit: "bar", digits: 1 },
-  { key: "ecd", title: "Downhole ECD", unit: "SG", digits: 3 },
+  { key: "flowDelta", title: "Flow difference", unit: "L/min", digits: 1 },
+  { key: "pitVol", title: "Active pit volume", unit: "m³", digits: 2 },
+  { key: "gas", title: "Gas flow out", unit: "L/min", digits: 1 },
   { key: "flowIn", title: "Flow in", unit: "L/min", digits: 0 },
   { key: "flowOut", title: "Flow out", unit: "L/min", digits: 0 },
-  { key: "pitVol", title: "Active pit volume", unit: "m³", digits: 2 },
-  { key: "hookLoad", title: "Hook load", unit: "kN", digits: 1 },
+  { key: "spp", title: "Standpipe pressure", unit: "bar", digits: 1 },
+  { key: "ecd", title: "Downhole ECD", unit: "SG", digits: 3 },
+  { key: "rop", title: "Rate of penetration", unit: "m/h", digits: 1 },
+  { key: "wob", title: "Weight on bit", unit: "kN", digits: 1 },
+  { key: "torque", title: "Surface torque", unit: "kN·m", digits: 2 },
+  { key: "bitDepth", title: "Bit depth", unit: "m", digits: 1 },
+  { key: "holeDepth", title: "Hole depth", unit: "m", digits: 1 },
 ];
 
 const SHORTCUTS = [
@@ -151,7 +151,7 @@ export default function Dashboard() {
   const freshness = lastSampleAt ? `${stale ? "Stale · " : ""}${formatAge(lastSampleAt, now)}` : isConnected ? "Awaiting first sample" : "No source connected";
 
   const availableKpis = useMemo(() => LIVE_KPIS.filter((kpi) => typeof liveData?.[kpi.key] === "number"), [liveData]);
-  const kpis = liveData ? (availableKpis.length >= 4 ? availableKpis : LIVE_KPIS.slice(0, 8)) : LIVE_KPIS.slice(0, 8);
+  const kpis = liveData ? (availableKpis.length >= 4 ? availableKpis.slice(0, 6) : LIVE_KPIS.slice(0, 6)) : LIVE_KPIS.slice(0, 6);
   const sessionMinutes = dataHistory.length > 1 ? Math.max(1, Math.round((dataHistory[dataHistory.length - 1]._t - dataHistory[0]._t) / 60000)) : 0;
 
   const operationalCount = (query, value) => (query.isError ? null : query.isLoading ? null : value);
@@ -208,7 +208,7 @@ export default function Dashboard() {
             {isOpenLab || !isConnected ? "Metric units" : "Units as reported by the source"} · {freshness}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-3">
           {kpis.map((kpi) => (
             <KpiCard
               key={kpi.key}
@@ -239,9 +239,6 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <DrillingChart data={dataHistory} dataKey="rop" title="Rate of penetration" unit={isOpenLab ? "m/h" : ""} color={CHART_COLORS.blue} />
-            <DrillingChart data={dataHistory} dataKey="wob" title="Weight on bit" unit={isOpenLab ? "kN" : ""} color={CHART_COLORS.charcoal} />
-            <DrillingChart data={dataHistory} dataKey="spp" title="Standpipe pressure" unit={isOpenLab ? "bar" : ""} color={CHART_COLORS.teal} />
             <DrillingChart
               data={dataHistory}
               title="Flow in vs flow out"
@@ -252,6 +249,8 @@ export default function Dashboard() {
                 { key: "flowOut", label: "Flow out", color: CHART_COLORS.charcoal },
               ]}
             />
+            <DrillingChart data={dataHistory} dataKey="pitVol" title="Active pit volume" unit={isOpenLab ? "m³" : ""} color={CHART_COLORS.teal} />
+            <DrillingChart data={dataHistory} dataKey="spp" title="Standpipe pressure" unit={isOpenLab ? "bar" : ""} color={CHART_COLORS.charcoal} />
           </div>
         )}
         {isConnected && !isLive && (

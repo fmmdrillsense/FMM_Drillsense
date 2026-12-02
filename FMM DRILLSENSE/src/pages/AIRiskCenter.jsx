@@ -6,6 +6,7 @@ import { BrainCircuit, AlertTriangle, RefreshCw, WifiOff, Link2, Activity } from
 import { useLiveData } from "@/lib/LiveDataContext";
 import { Link } from "react-router-dom";
 import { engineeringUnits as U } from "@/utils/engineeringUnits";
+import PageHeader from "@/components/layout/PageHeader";
 
 const finite = (value) => (value == null || !Number.isFinite(Number(value)) ? null : Number(value));
 const fmt = (value, places = 1) => value == null ? "—" : Number(value).toFixed(places);
@@ -78,8 +79,8 @@ export default function AIRiskCenter() {
     }
   };
 
-  return <div className="space-y-6">
-    <div><span className="sea-bar mb-3" aria-hidden="true" /><h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground">AI Risk Center</h1><p className="mt-0.5 text-sm text-muted-foreground">Live data from <span className="font-medium text-primary">{connection?.sourceName || "OpenLab"}</span></p></div>
+  return <div className="mx-auto w-full max-w-[1600px] space-y-6">
+    <PageHeader title="AI Risk Center" description={`Unit-aware screening based on live data from ${connection?.sourceName || "OpenLab"}.`} eyebrow="Safety & risk" />
     <div role="note" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><p>These are unit-aware screening checks, not validated probabilities or a kick detector. A crossed threshold is not a diagnosis; no crossed threshold does not establish that the well is safe. Follow the approved rig procedures and supervisor direction.</p></div>
     <section className="rounded-xl border border-border bg-card p-5"><div className="mb-4 flex items-center gap-2"><Activity className="h-4 w-4 text-primary" /><h2 className="font-semibold">Screening indicators</h2><Badge variant="outline" className="ml-auto">30-second window</Badge></div>
       {!signalSummary.ready ? <p className="text-sm text-muted-foreground">Waiting for at least three fresh samples spanning 30 seconds. No screening conclusion is available yet.</p> : <div className="grid gap-3 md:grid-cols-3">{signalSummary.checks.map((check) => <div key={check.label} className={`rounded-lg border p-4 ${check.triggered ? "border-warning/40 bg-warning/5" : "border-border bg-secondary/20"}`}><p className="text-sm font-semibold">{check.label}</p><p className="mt-2 font-mono text-xl">{fmt(check.value)} <span className="text-xs text-muted-foreground">{check.unit}</span></p><p className="mt-1 text-xs text-muted-foreground">Threshold: &gt; {check.threshold} {check.unit}. {check.detail}</p><Badge variant="outline" className="mt-3">{check.triggered ? "Threshold crossed" : check.value == null ? "Reading unavailable" : "No listed threshold crossed"}</Badge></div>)}</div>}
